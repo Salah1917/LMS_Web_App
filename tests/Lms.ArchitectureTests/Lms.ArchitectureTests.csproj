@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="NetArchTest.Rules" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Lms.Api\Lms.Api.csproj" />
+    <ProjectReference Include="..\..\src\Lms.SharedKernel\Lms.SharedKernel.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Analytics\Analytics.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Auth\Auth.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Certificates\Certificates.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Courses\Courses.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Enrollment\Enrollment.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Media\Media.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Notifications\Notifications.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Payments\Payments.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Progress\Progress.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Quizzes\Quizzes.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Users\Users.csproj" />
+  </ItemGroup>
+
+</Project>
