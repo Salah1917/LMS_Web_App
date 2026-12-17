@@ -19,8 +19,6 @@ public sealed class UserProfile : Entity<Guid>
     public const int MaxProfileUrlLength = 2048;
     public const int MaxSocialPlatformLength = 50;
 
-    private readonly List<UserProfileRole> _roles = [];
-
     private UserProfile()
     {
     }
@@ -56,7 +54,7 @@ public sealed class UserProfile : Entity<Guid>
 
     public DateTimeOffset UpdatedAt { get; private set; }
 
-    public IReadOnlyCollection<UserProfileRole> Roles => _roles;
+    public List<UserProfileRole> Roles { get; } = [];
 
     public static UserProfile Register(
         Guid userId,
@@ -97,10 +95,10 @@ public sealed class UserProfile : Entity<Guid>
     }
 
     public IReadOnlyCollection<string> GetRoleNames() =>
-        _roles.Select(role => role.Role).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        Roles.Select(role => role.Role).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
 
     public bool HasRole(string role) =>
-        _roles.Any(existing => string.Equals(existing.Role, role, StringComparison.OrdinalIgnoreCase));
+        Roles.Any(existing => string.Equals(existing.Role, role, StringComparison.OrdinalIgnoreCase));
 
     public void AddRole(string role)
     {
@@ -117,7 +115,7 @@ public sealed class UserProfile : Entity<Guid>
             return;
         }
 
-        _roles.Add(UserProfileRole.Create(Id, trimmed));
+        Roles.Add(UserProfileRole.Create(Id, trimmed));
     }
 
     public void UpdateProfile(
