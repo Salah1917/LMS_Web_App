@@ -1,3 +1,4 @@
+using Lms.SharedKernel.Common;
 using System.Text.Json.Serialization;
 
 namespace Lms.Modules.Users.Contracts;
@@ -10,13 +11,6 @@ public sealed record AdminUserResponse(
     [property: JsonPropertyName("status")] string Status,
     [property: JsonPropertyName("created_at")] DateTimeOffset CreatedAt,
     [property: JsonPropertyName("updated_at")] DateTimeOffset UpdatedAt);
-
-public sealed record PagedResult<T>(
-    [property: JsonPropertyName("items")] IReadOnlyList<T> Items,
-    [property: JsonPropertyName("page")] int Page,
-    [property: JsonPropertyName("page_size")] int PageSize,
-    [property: JsonPropertyName("total_count")] int TotalCount,
-    [property: JsonPropertyName("total_pages")] int TotalPages);
 
 public sealed class UpdateUserStatusRequest
 {
