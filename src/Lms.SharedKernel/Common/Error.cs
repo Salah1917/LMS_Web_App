@@ -16,6 +16,7 @@ public enum ErrorType
     Conflict,
     Unauthorized,
     Forbidden,
+    PaymentRequired,
     PayloadTooLarge,
     Failure
 }
