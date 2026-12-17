@@ -1,6 +1,7 @@
 using Lms.Modules.Auth.Data;
 using Lms.Modules.Auth.Security;
 using Lms.Modules.Auth.Services;
+using Lms.SharedKernel.Accounts;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -27,6 +28,7 @@ public static class AuthServiceCollectionExtensions
         services.AddSingleton<AccessTokenService>();
         services.AddScoped<AuthManager>();
         services.AddScoped<IAuthApi>(provider => provider.GetRequiredService<AuthManager>());
+        services.AddScoped<IUserAccountManager, AuthAccountManager>();
         services.AddMediatR(options => options.RegisterServicesFromAssembly(typeof(AuthDbContext).Assembly));
 
         return services;
