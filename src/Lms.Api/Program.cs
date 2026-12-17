@@ -1,9 +1,11 @@
 using System.Text;
 using Lms.Modules.Auth;
+using Lms.Modules.Auth.Services;
 using Lms.SharedKernel.Time;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -16,7 +18,7 @@ builder.Services.AddSingleton<IClock, SystemClock>();
 
 builder.Services.AddAuthModule(builder.Configuration);
 builder.Services.AddAuthAuthorization();
-builder.Services.AddControllers();
+builder.Services.AddControllers().AddApplicationPart(typeof(AuthManager).Assembly);
 
 var jwt = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>() ?? new JwtOptions();
 if (string.IsNullOrWhiteSpace(jwt.Secret))
@@ -26,17 +28,21 @@ if (string.IsNullOrWhiteSpace(jwt.Secret))
 
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddJwtBearer(options =>
+    .AddJwtBearer();
+
+builder.Services
+    .AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+    .Configure<IOptions<JwtOptions>>((bearerOptions, jwtOptions) =>
     {
-        options.MapInboundClaims = false;
-        options.TokenValidationParameters = new TokenValidationParameters
+        bearerOptions.MapInboundClaims = false;
+        bearerOptions.TokenValidationParameters = new TokenValidationParameters
         {
             ValidateIssuer = true,
-            ValidIssuer = jwt.Issuer,
+            ValidIssuer = jwtOptions.Value.Issuer,
             ValidateAudience = true,
-            ValidAudience = jwt.Audience,
+            ValidAudience = jwtOptions.Value.Audience,
             ValidateIssuerSigningKey = true,
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.Secret)),
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtOptions.Value.Secret)),
             ValidateLifetime = true,
             ClockSkew = TimeSpan.FromSeconds(30)
         };
