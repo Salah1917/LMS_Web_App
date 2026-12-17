@@ -1,6 +1,8 @@
 using System.Text;
 using Lms.Modules.Auth;
 using Lms.Modules.Auth.Services;
+using Lms.Modules.Courses;
+using Lms.Modules.Courses.Services;
 using Lms.Modules.Users;
 using Lms.Modules.Users.Services;
 using Lms.SharedKernel.Time;
@@ -23,9 +25,11 @@ if (!builder.Environment.IsEnvironment("Testing"))
     builder.Services.AddAuthModule(builder.Configuration);
     builder.Services.AddAuthAuthorization();
     builder.Services.AddUsersModule(builder.Configuration);
+    builder.Services.AddCoursesModule(builder.Configuration);
     builder.Services.AddControllers()
         .AddApplicationPart(typeof(AuthManager).Assembly)
-        .AddApplicationPart(typeof(UsersManager).Assembly);
+        .AddApplicationPart(typeof(UsersManager).Assembly)
+        .AddApplicationPart(typeof(CoursesManager).Assembly);
 
     var jwt = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>() ?? new JwtOptions();
     if (string.IsNullOrWhiteSpace(jwt.Secret))
