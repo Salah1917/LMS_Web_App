@@ -14,6 +14,8 @@ public enum UserAuditAction
 /// </summary>
 public sealed class UserAuditLogEntry : Entity<Guid>
 {
+    public const int MaxReasonLength = 1000;
+
     private UserAuditLogEntry()
     {
     }
