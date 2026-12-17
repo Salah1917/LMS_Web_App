@@ -10,8 +10,6 @@ namespace Lms.Modules.Auth.Domain;
 /// </summary>
 public sealed class AuthUser : Entity<Guid>
 {
-    private readonly List<AuthUserRole> _roles = [];
-
     private AuthUser()
     {
     }
@@ -51,7 +49,7 @@ public sealed class AuthUser : Entity<Guid>
 
     public DateTimeOffset? LastLoginAt { get; private set; }
 
-    public IReadOnlyCollection<AuthUserRole> Roles => _roles;
+    public List<AuthUserRole> Roles { get; } = [];
 
     public static AuthUser Register(
         string email,
@@ -84,16 +82,16 @@ public sealed class AuthUser : Entity<Guid>
     {
         Guard.ThrowIfNullOrWhiteSpace(role, nameof(role));
 
-        if (UserRoles.IsValid(role) && !_roles.Any(existing => existing.Role == role))
+        if (UserRoles.IsValid(role) && !Roles.Any(existing => existing.Role == role))
         {
-            _roles.Add(AuthUserRole.Create(Id, role));
+            Roles.Add(AuthUserRole.Create(Id, role));
         }
     }
 
-    public bool HasRole(string role) => _roles.Any(existing => existing.Role == role);
+    public bool HasRole(string role) => Roles.Any(existing => existing.Role == role);
 
     public IReadOnlyCollection<string> GetRoleNames() =>
-        _roles.Select(existing => existing.Role).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        Roles.Select(existing => existing.Role).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
 
     public bool IsLockedOut(DateTimeOffset now) => LockoutUntil > now;
 
