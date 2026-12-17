@@ -62,13 +62,13 @@ public sealed class Course : AggregateRoot<Guid>
     public Guid InstructorId { get; private set; }
     public Guid CategoryId { get; private set; }
     public Category? Category { get; private set; }
-    public string Title { get; private set; }
+    public string Title { get; private set; } = null!;
     public string? Subtitle { get; private set; }
-    public string Description { get; private set; }
-    public Money Price { get; private set; }
-    public string Language { get; private set; }
-    public string Level { get; private set; }
-    public Slug Slug { get; private set; }
+    public string Description { get; private set; } = null!;
+    public Money Price { get; private set; } = null!;
+    public string Language { get; private set; } = null!;
+    public string Level { get; private set; } = null!;
+    public Slug Slug { get; private set; } = null!;
     public CourseStatus Status { get; private set; }
     public string? ThumbnailUrl { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
@@ -78,8 +78,8 @@ public sealed class Course : AggregateRoot<Guid>
     public decimal AverageRating { get; private set; }
     public int RatingCount { get; private set; }
     public int TotalDurationSeconds { get; private set; }
-    public IReadOnlyList<string> LearningOutcomes { get; private set; }
-    public IReadOnlyList<string> Requirements { get; private set; }
+    public IReadOnlyList<string> LearningOutcomes { get; private set; } = null!;
+    public IReadOnlyList<string> Requirements { get; private set; } = null!;
     public IReadOnlyList<string> Tags => _tags.AsReadOnly();
     public IReadOnlyList<Section> Sections => _sections.AsReadOnly();
 

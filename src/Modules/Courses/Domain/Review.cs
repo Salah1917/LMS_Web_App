@@ -33,7 +33,7 @@ public sealed class Review : Entity<Guid>
 
     public Guid CourseId { get; private set; }
     public Guid StudentId { get; private set; }
-    public Rating Rating { get; private set; }
+    public Rating Rating { get; private set; } = null!;
     public string? Comment { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset UpdatedAt { get; private set; }

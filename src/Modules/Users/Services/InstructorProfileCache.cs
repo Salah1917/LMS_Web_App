@@ -16,8 +16,9 @@ public sealed class InstructorProfileCache(IMemoryCache cache)
 
     public bool TryGet(Guid userId, out PublicInstructorResponse response)
     {
-        response = cache.Get<PublicInstructorResponse>(Key(userId));
-        return response is not null;
+        var cached = cache.Get<PublicInstructorResponse>(Key(userId));
+        response = cached!;
+        return cached is not null;
     }
 
     public void Set(Guid userId, PublicInstructorResponse response) =>

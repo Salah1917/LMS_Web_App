@@ -29,7 +29,7 @@ public sealed class Section : Entity<Guid>
 
     public Guid CourseId { get; private set; }
     public Course? Course { get; private set; }
-    public string Title { get; private set; }
+    public string Title { get; private set; } = null!;
     public int SortOrder { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset UpdatedAt { get; private set; }

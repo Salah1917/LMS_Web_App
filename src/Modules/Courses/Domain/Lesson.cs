@@ -44,7 +44,7 @@ public sealed class Lesson : Entity<Guid>
 
     public Guid SectionId { get; private set; }
     public Section? Section { get; private set; }
-    public string Title { get; private set; }
+    public string Title { get; private set; } = null!;
     public LessonType Type { get; private set; }
     public int DurationSeconds { get; private set; }
     public bool IsPreview { get; private set; }
