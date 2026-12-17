@@ -35,7 +35,7 @@ public sealed class Category : Entity<Guid>
         UpdatedAt = clock.UtcNow;
     }
 
-    public string Name { get; private set; }
+    public string Name { get; private set; } = null!;
     public string? Description { get; private set; }
     public Guid? ParentId { get; private set; }
     public int SortOrder { get; private set; }

@@ -225,7 +225,7 @@ public sealed class CoursesRepository : ICoursesRepository
         return await _db.Lessons
             .IgnoreQueryFilters()
             .Include(l => l.Section)
-            .ThenInclude(s => s.Course)
+            .ThenInclude(s => s!.Course!)
             .FirstOrDefaultAsync(l => l.Id == lessonId, cancellationToken);
     }
 
