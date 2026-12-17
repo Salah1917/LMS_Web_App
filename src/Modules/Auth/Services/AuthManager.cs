@@ -7,6 +7,7 @@ using Lms.Modules.Auth.Entities;
 using Lms.Modules.Auth.Events;
 using Lms.Modules.Auth.Security;
 using Lms.SharedKernel.Common;
+using Lms.SharedKernel.Events;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
