@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Lms.Modules.Notifications</RootNamespace>
+    <AssemblyName>Lms.Modules.Notifications</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Lms.SharedKernel\Lms.SharedKernel.csproj" />
+  </ItemGroup>
+</Project>

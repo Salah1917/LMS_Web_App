@@ -1,0 +1,14 @@
+bin/
+obj/
+.git/
+.gitignore
+.gitattributes
+.vs/
+.vscode/
+.idea/
+TestResults/
+docker-data/
+**/*.user
+**/*.suo
+lms_plan.md
+PROJECT_OVERVIEW.md

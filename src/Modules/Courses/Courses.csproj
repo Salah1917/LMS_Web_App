@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Lms.Modules.Courses</RootNamespace>
+    <AssemblyName>Lms.Modules.Courses</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Lms.SharedKernel\Lms.SharedKernel.csproj" />
+  </ItemGroup>
+</Project>
