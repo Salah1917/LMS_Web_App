@@ -6,6 +6,7 @@ using Lms.Modules.Auth.Domain;
 using Lms.Modules.Auth.Entities;
 using Lms.Modules.Auth.Events;
 using Lms.Modules.Auth.Security;
+using Lms.SharedKernel.Accounts;
 using Lms.SharedKernel.Common;
 using Lms.SharedKernel.Events;
 using MediatR;
@@ -605,6 +606,43 @@ public sealed class AuthManager : IAuthApi
         return user is null
             ? Fail<AuthUserSummary>("user_not_found", "User not found.", ErrorType.NotFound)
             : Result<AuthUserSummary>.Success(ToSummary(user));
+    }
+
+    public async Task<Result> SetUserStatusAsync(
+        Guid userId,
+        UserStatus status,
+        string? reason,
+        CancellationToken cancellationToken = default)
+    {
+        var user = await _db.AuthUsers
+            .Include(existing => existing.Roles)
+            .SingleOrDefaultAsync(existing => existing.Id == userId, cancellationToken);
+
+        if (user is null)
+        {
+            return Result.Failure(new Error("user_not_found", "User not found.", ErrorType.NotFound));
+        }
+
+        if (user.Status == status)
+        {
+            return Result.Success();
+        }
+
+        user.SetStatus(status, DateTimeOffset.UtcNow);
+
+        if (status is UserStatus.Suspended or UserStatus.Banned)
+        {
+            await LogoutAllAsync(userId, cancellationToken);
+        }
+
+        await _db.SaveChangesAsync(cancellationToken);
+
+        if (!string.IsNullOrWhiteSpace(reason))
+        {
+            _logger.LogInformation("Changed status of user {UserId} to {Status}: {Reason}", userId, status, reason);
+        }
+
+        return Result.Success();
     }
 
     private InstructorApplicationSummary Summary(InstructorApplication application) =>

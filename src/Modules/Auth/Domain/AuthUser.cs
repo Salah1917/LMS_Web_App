@@ -136,4 +136,16 @@ public sealed class AuthUser : Entity<Guid>
         LockoutUntil = null;
         UpdatedAt = now;
     }
+
+    public void SetStatus(UserStatus status, DateTimeOffset now)
+    {
+        Status = status;
+        UpdatedAt = now;
+
+        if (status == UserStatus.Active)
+        {
+            FailedLoginAttempts = 0;
+            LockoutUntil = null;
+        }
+    }
 }
