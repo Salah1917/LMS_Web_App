@@ -3,7 +3,11 @@ namespace Lms.SharedKernel.Common;
 /// <summary>
 /// A stable, machine-readable error descriptor returned to clients.
 /// </summary>
-public sealed record Error(string Code, string Description, ErrorType Type = ErrorType.Failure);
+public sealed record Error(
+    string Code,
+    string Description,
+    ErrorType Type = ErrorType.Failure,
+    IReadOnlyDictionary<string, object?>? Metadata = null);
 
 public enum ErrorType
 {
@@ -12,5 +16,6 @@ public enum ErrorType
     Conflict,
     Unauthorized,
     Forbidden,
+    PayloadTooLarge,
     Failure
 }

@@ -22,7 +22,7 @@ public sealed class FileValidator : IFileValidator
         }
         if (sizeBytes <= 0 || sizeBytes > MediaLimits.MaxVideoSizeBytes)
         {
-            return Fail("video_size_invalid", "The video file is larger than the 2 GB limit.", ErrorType.Validation);
+            return Fail("video_size_invalid", "The video file is larger than the 2 GB limit.", ErrorType.PayloadTooLarge);
         }
 
         return Result.Success();
@@ -40,7 +40,7 @@ public sealed class FileValidator : IFileValidator
         }
         if (sizeBytes <= 0 || sizeBytes > MediaLimits.MaxResourceSizeBytes)
         {
-            return Fail("resource_size_invalid", "The resource file is larger than the 50 MB limit.", ErrorType.Validation);
+            return Fail("resource_size_invalid", "The resource file is larger than the 50 MB limit.", ErrorType.PayloadTooLarge);
         }
         if (content.Length != sizeBytes)
         {
@@ -62,7 +62,7 @@ public sealed class FileValidator : IFileValidator
         }
         if (sizeBytes <= 0 || sizeBytes > MediaLimits.MaxImageSizeBytes)
         {
-            return Fail("image_size_invalid", "The image file is larger than the 10 MB limit.", ErrorType.Validation);
+            return Fail("image_size_invalid", "The image file is larger than the 10 MB limit.", ErrorType.PayloadTooLarge);
         }
         if (content.Length != sizeBytes)
         {

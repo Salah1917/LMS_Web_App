@@ -134,7 +134,8 @@ public sealed class VideoAsset : AggregateRoot<Guid>
 
     public Result BeginRetry(IClock clock)
     {
-        if (!CanRetry)
+        if (Attempts >= MediaLimits.MaxTranscodingAttempts ||
+            (State != VideoState.Failed && State != VideoState.Processing))
         {
             return Result.Failure(new Error("video_retry_exhausted", "The video has no remaining transcoding attempts.", ErrorType.Conflict));
         }
