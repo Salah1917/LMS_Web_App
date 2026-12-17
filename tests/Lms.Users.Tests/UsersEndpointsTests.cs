@@ -5,6 +5,7 @@ using Lms.Modules.Auth.Contracts;
 using Lms.Modules.Users.Contracts;
 using Lms.Modules.Users.Data;
 using Lms.Modules.Users.Domain;
+using Lms.SharedKernel.Common;
 using Lms.Users.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
