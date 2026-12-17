@@ -44,6 +44,7 @@ public interface ICoursesRepository
     Task AddCategoryAsync(Category category, CancellationToken cancellationToken = default);
     Task<bool> CategoryHasCoursesAsync(Guid categoryId, CancellationToken cancellationToken = default);
     Task<bool> SlugExistsAsync(string slug, Guid? excludeCourseId = null, CancellationToken cancellationToken = default);
+    Task RemoveCategoryAsync(Category category, CancellationToken cancellationToken = default);
 
     // Review
     Task<Review?> FindReviewAsync(Guid reviewId, CancellationToken cancellationToken = default);
@@ -56,6 +57,7 @@ public interface ICoursesRepository
         CancellationToken cancellationToken = default);
     Task<RatingDistributionResponse> GetRatingDistributionAsync(Guid courseId, CancellationToken cancellationToken = default);
     Task AddReviewAsync(Review review, CancellationToken cancellationToken = default);
+    Task RemoveReviewAsync(Review review, CancellationToken cancellationToken = default);
 
     // Student enrollment check (via Enrollment module interface - we'll use a callback pattern)
     Task<bool> IsStudentEnrolledAsync(Guid courseId, Guid studentId, CancellationToken cancellationToken = default);

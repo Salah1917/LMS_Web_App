@@ -61,6 +61,7 @@ public sealed class Course : AggregateRoot<Guid>
 
     public Guid InstructorId { get; private set; }
     public Guid CategoryId { get; private set; }
+    public Category? Category { get; private set; }
     public string Title { get; private set; }
     public string? Subtitle { get; private set; }
     public string Description { get; private set; }

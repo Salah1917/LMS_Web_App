@@ -43,16 +43,17 @@ public sealed class Lesson : Entity<Guid>
     }
 
     public Guid SectionId { get; private set; }
+    public Section? Section { get; private set; }
     public string Title { get; private set; }
     public LessonType Type { get; private set; }
     public int DurationSeconds { get; private set; }
     public bool IsPreview { get; private set; }
     public int SortOrder { get; private set; }
-    public string? Content { get; private set; } // For article type: markdown/HTML
-    public string? VideoUrl { get; private set; } // HLS master playlist URL (Media module)
-    public VideoState VideoState { get; private set; }
-    public Guid? QuizId { get; private set; } // Reference to Quizzes module
-    public string? ResourceUrl { get; private set; } // For resource type: signed URL (Media module)
+    public string? Content { get; internal set; } // For article type: markdown/HTML
+    public string? VideoUrl { get; internal set; } // HLS master playlist URL (Media module)
+    public VideoState VideoState { get; internal set; }
+    public Guid? QuizId { get; internal set; } // Reference to Quizzes module
+    public string? ResourceUrl { get; internal set; } // For resource type: signed URL (Media module)
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset UpdatedAt { get; private set; }
     public DateTimeOffset? DeletedAt { get; private set; }
