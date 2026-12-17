@@ -1,20 +1,28 @@
+using Lms.Modules.Auth;
 using Lms.Modules.Auth.Data;
 using Lms.Modules.Auth.Events;
+using Lms.Modules.Auth.Security;
+using Lms.Modules.Auth.Services;
+using Lms.Modules.Users.Data;
+using Lms.SharedKernel.Accounts;
 using MediatR;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
+using System.Text;
 
 namespace Lms.Auth.Tests.Infrastructure;
 
 public sealed class AuthApiFactory : WebApplicationFactory<Program>
 {
     private readonly string _databaseName = $"LmsAuthTests_{Guid.NewGuid():N}";
+    private readonly string _usersDatabaseName = $"LmsUsersTests_{Guid.NewGuid():N}";
 
     public OtpCapture Otps { get; } = new();
 
@@ -38,9 +46,45 @@ public sealed class AuthApiFactory : WebApplicationFactory<Program>
 
         builder.ConfigureTestServices(services =>
         {
-            services.RemoveAll<DbContextOptions<AuthDbContext>>();
-            services.RemoveAll<IDbContextOptionsConfiguration<AuthDbContext>>();
+            // Configure Auth module with InMemory database
             services.AddDbContext<AuthDbContext>(options => options.UseInMemoryDatabase(_databaseName));
+            services.Configure<JwtOptions>(options =>
+            {
+                options.Secret = "integration-test-secret-key-at-least-32-bytes";
+                options.Issuer = "LMS";
+                options.Audience = "LMS";
+                options.AccessTokenExpiryMinutes = 15;
+                options.RefreshTokenExpiryDays = 7;
+            });
+            services.AddSingleton<TokenHasher>();
+            services.AddSingleton<AccessTokenService>();
+            services.AddScoped<AuthManager>();
+            services.AddScoped<IAuthApi>(provider => provider.GetRequiredService<AuthManager>());
+            services.AddScoped<IUserAccountManager, AuthAccountManager>();
+            services.AddMediatR(options => options.RegisterServicesFromAssembly(typeof(AuthDbContext).Assembly));
+
+            // Configure JWT authentication (matching Program.cs)
+            services
+                .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+                .AddJwtBearer();
+
+            services
+                .AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+                .Configure<IOptions<JwtOptions>>((bearerOptions, jwtOptions) =>
+                {
+                    bearerOptions.MapInboundClaims = false;
+                    bearerOptions.TokenValidationParameters = new TokenValidationParameters
+                    {
+                        ValidateIssuer = true,
+                        ValidIssuer = jwtOptions.Value.Issuer,
+                        ValidateAudience = true,
+                        ValidAudience = jwtOptions.Value.Audience,
+                        ValidateIssuerSigningKey = true,
+                        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtOptions.Value.Secret)),
+                        ValidateLifetime = true,
+                        ClockSkew = TimeSpan.FromSeconds(30)
+                    };
+                });
 
             services.AddSingleton(Otps);
             services.AddSingleton(ResetTokens);

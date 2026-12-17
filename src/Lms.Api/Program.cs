@@ -1,6 +1,8 @@
 using System.Text;
 using Lms.Modules.Auth;
 using Lms.Modules.Auth.Services;
+using Lms.Modules.Users;
+using Lms.Modules.Users.Services;
 using Lms.SharedKernel.Time;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
@@ -16,37 +18,49 @@ builder.Services
     .AddCheck("self", () => HealthCheckResult.Healthy(), tags: ["live", "ready"]);
 builder.Services.AddSingleton<IClock, SystemClock>();
 
-builder.Services.AddAuthModule(builder.Configuration);
-builder.Services.AddAuthAuthorization();
-builder.Services.AddControllers().AddApplicationPart(typeof(AuthManager).Assembly);
-
-var jwt = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>() ?? new JwtOptions();
-if (string.IsNullOrWhiteSpace(jwt.Secret))
+if (!builder.Environment.IsEnvironment("Testing"))
 {
-    throw new InvalidOperationException("Jwt:Secret must be configured.");
-}
+    builder.Services.AddAuthModule(builder.Configuration);
+    builder.Services.AddAuthAuthorization();
+    builder.Services.AddUsersModule(builder.Configuration);
+    builder.Services.AddControllers()
+        .AddApplicationPart(typeof(AuthManager).Assembly)
+        .AddApplicationPart(typeof(UsersManager).Assembly);
 
-builder.Services
-    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddJwtBearer();
-
-builder.Services
-    .AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
-    .Configure<IOptions<JwtOptions>>((bearerOptions, jwtOptions) =>
+    var jwt = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>() ?? new JwtOptions();
+    if (string.IsNullOrWhiteSpace(jwt.Secret))
     {
-        bearerOptions.MapInboundClaims = false;
-        bearerOptions.TokenValidationParameters = new TokenValidationParameters
+        throw new InvalidOperationException("Jwt:Secret must be configured.");
+    }
+
+    builder.Services
+        .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+        .AddJwtBearer();
+
+    builder.Services
+        .AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+        .Configure<IOptions<JwtOptions>>((bearerOptions, jwtOptions) =>
         {
-            ValidateIssuer = true,
-            ValidIssuer = jwtOptions.Value.Issuer,
-            ValidateAudience = true,
-            ValidAudience = jwtOptions.Value.Audience,
-            ValidateIssuerSigningKey = true,
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtOptions.Value.Secret)),
-            ValidateLifetime = true,
-            ClockSkew = TimeSpan.FromSeconds(30)
-        };
-    });
+            bearerOptions.MapInboundClaims = false;
+            bearerOptions.TokenValidationParameters = new TokenValidationParameters
+            {
+                ValidateIssuer = true,
+                ValidIssuer = jwtOptions.Value.Issuer,
+                ValidateAudience = true,
+                ValidAudience = jwtOptions.Value.Audience,
+                ValidateIssuerSigningKey = true,
+                IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtOptions.Value.Secret)),
+                ValidateLifetime = true,
+                ClockSkew = TimeSpan.FromSeconds(30)
+            };
+        });
+}
+else
+{
+    // In Testing environment, tests will configure Auth and Users modules
+    builder.Services.AddControllers()
+        .AddApplicationPart(typeof(AuthManager).Assembly);
+}
 
 if (builder.Environment.IsDevelopment())
 {
