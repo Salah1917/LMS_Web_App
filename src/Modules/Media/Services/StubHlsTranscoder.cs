@@ -13,6 +13,7 @@ public sealed class StubHlsTranscoder : IHlsTranscoder
     public int SourceHeight { get; set; } = 1080;
     public int DurationSeconds { get; set; } = 600;
     public bool FailNextTranscode { get; set; }
+    public int FailuresRemaining { get; set; }
 
     public Task<TranscodingResult> TranscodeAsync(
         Guid lessonId,
@@ -20,6 +21,12 @@ public sealed class StubHlsTranscoder : IHlsTranscoder
         CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
+
+        if (FailuresRemaining > 0)
+        {
+            FailuresRemaining--;
+            throw new InvalidOperationException("Simulated FFmpeg transcoding failure.");
+        }
 
         if (FailNextTranscode)
         {
