@@ -9,7 +9,7 @@ namespace Lms.Modules.Users.Controllers;
 
 [Route("api/admin/users")]
 [ApiController]
-[Authorize(Roles = "admin")]
+[Authorize(Policy = "Admin")]
 public sealed class AdminUsersController(UsersManager users) : ControllerBase
 {
     private readonly UsersManager _users = users;

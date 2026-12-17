@@ -127,12 +127,17 @@ public sealed class UsersManager : IUsersApi
                 ErrorType.Validation));
         }
 
-        if (!Enum.TryParse<AccountStatus>(status, ignoreCase: true, out var parsedStatus))
+        AccountStatus? parsedStatus = null;
+        if (status is not null)
         {
-            return Task.FromResult(Fail<PagedResult<AdminUserResponse>>(
-                "invalid_status",
-                $"Status must be one of: {string.Join(", ", Enum.GetNames<AccountStatus>())}.",
-                ErrorType.Validation));
+            if (!Enum.TryParse<AccountStatus>(status, ignoreCase: true, out var statusValue))
+            {
+                return Task.FromResult(Fail<PagedResult<AdminUserResponse>>(
+                    "invalid_status",
+                    $"Status must be one of: {string.Join(", ", Enum.GetNames<AccountStatus>())}.",
+                    ErrorType.Validation));
+            }
+            parsedStatus = statusValue;
         }
 
         page = page < 1 ? 1 : page;

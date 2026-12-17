@@ -63,6 +63,9 @@ public sealed class AuthApiFactory : WebApplicationFactory<Program>
             services.AddScoped<IUserAccountManager, AuthAccountManager>();
             services.AddMediatR(options => options.RegisterServicesFromAssembly(typeof(AuthDbContext).Assembly));
 
+            // Add authorization policies
+            services.AddAuthAuthorization();
+
             // Configure JWT authentication (matching Program.cs)
             services
                 .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)

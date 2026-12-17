@@ -26,7 +26,7 @@ public interface IUsersRepository
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }
 
-internal sealed class UsersRepository(UsersDbContext db) : IUsersRepository
+public sealed class UsersRepository(UsersDbContext db) : IUsersRepository
 {
     public Task<UserProfile?> FindProfileAsync(
         Guid userId,

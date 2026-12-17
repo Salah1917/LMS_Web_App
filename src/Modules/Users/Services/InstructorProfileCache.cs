@@ -16,7 +16,7 @@ public sealed class InstructorProfileCache(IMemoryCache cache)
 
     public bool TryGet(Guid userId, out PublicInstructorResponse response)
     {
-        response = cache.Get<PublicInstructorResponse>(Key(userId)) ?? throw new InvalidOperationException();
+        response = cache.Get<PublicInstructorResponse>(Key(userId));
         return response is not null;
     }
 

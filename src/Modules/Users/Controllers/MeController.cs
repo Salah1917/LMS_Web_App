@@ -1,6 +1,7 @@
 using Lms.Modules.Users.Contracts;
 using Lms.Modules.Users.Services;
 using Lms.SharedKernel.Common;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
@@ -8,6 +9,7 @@ namespace Lms.Modules.Users.Controllers;
 
 [Route("api/users/me")]
 [ApiController]
+[Authorize]
 public sealed class MeController(UsersManager users) : ControllerBase
 {
     private readonly UsersManager _users = users;
