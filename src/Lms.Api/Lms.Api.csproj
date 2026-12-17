@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Lms.SharedKernel\Lms.SharedKernel.csproj" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <ProjectReference Include="..\Modules\Auth\Auth.csproj" />
+    <ProjectReference Include="..\Modules\Users\Users.csproj" />
+    <ProjectReference Include="..\Modules\Courses\Courses.csproj" />
+    <ProjectReference Include="..\Modules\Media\Media.csproj" />
+    <ProjectReference Include="..\Modules\Enrollment\Enrollment.csproj" />
+    <ProjectReference Include="..\Modules\Payments\Payments.csproj" />
+    <ProjectReference Include="..\Modules\Progress\Progress.csproj" />
+    <ProjectReference Include="..\Modules\Quizzes\Quizzes.csproj" />
+    <ProjectReference Include="..\Modules\Certificates\Certificates.csproj" />
+    <ProjectReference Include="..\Modules\Notifications\Notifications.csproj" />
+    <ProjectReference Include="..\Modules\Analytics\Analytics.csproj" />
+  </ItemGroup>
+
+</Project>

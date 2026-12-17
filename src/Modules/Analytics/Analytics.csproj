@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Lms.Modules.Analytics</RootNamespace>
+    <AssemblyName>Lms.Modules.Analytics</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Lms.SharedKernel\Lms.SharedKernel.csproj" />
+  </ItemGroup>
+</Project>
