@@ -26,4 +26,8 @@
     <ProjectReference Include="..\Modules\Analytics\Analytics.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Lms.Progress.Tests" />
+  </ItemGroup>
+
 </Project>
