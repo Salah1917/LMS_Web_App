@@ -30,6 +30,17 @@ public sealed class ProgressRepository(ProgressDbContext db) : IProgressReposito
         await db.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<LessonProgress>> GetProgressByCourseIdsAsync(
+        Guid userId,
+        IReadOnlyList<Guid> courseIds,
+        CancellationToken cancellationToken = default)
+    {
+        var items = await db.LessonProgresses
+            .Where(p => p.UserId == userId && courseIds.Contains(p.CourseId))
+            .ToListAsync(cancellationToken);
+        return items;
+    }
+
     public async Task<IReadOnlyList<QuizResult>> GetQuizResultsAsync(
         Guid userId,
         Guid courseId,
@@ -37,6 +48,17 @@ public sealed class ProgressRepository(ProgressDbContext db) : IProgressReposito
     {
         var items = await db.QuizResults
             .Where(q => q.UserId == userId && q.CourseId == courseId)
+            .ToListAsync(cancellationToken);
+        return items;
+    }
+
+    public async Task<IReadOnlyList<QuizResult>> GetQuizResultsByCourseIdsAsync(
+        Guid userId,
+        IReadOnlyList<Guid> courseIds,
+        CancellationToken cancellationToken = default)
+    {
+        var items = await db.QuizResults
+            .Where(q => q.UserId == userId && courseIds.Contains(q.CourseId))
             .ToListAsync(cancellationToken);
         return items;
     }

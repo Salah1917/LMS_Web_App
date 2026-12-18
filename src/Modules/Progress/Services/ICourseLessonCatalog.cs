@@ -18,6 +18,10 @@ public interface ICourseLessonCatalog
     Task<CourseLessonInfo?> FindLessonAsync(Guid lessonId, CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<CourseLessonInfo>> GetLessonsAsync(Guid courseId, CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyDictionary<Guid, IReadOnlyList<CourseLessonInfo>>> GetLessonsByCoursesAsync(
+        IReadOnlyList<Guid> courseIds,
+        CancellationToken cancellationToken = default);
 }
 
 /// <summary>Default catalog: assumes no lessons until the host adapter is wired.</summary>
@@ -66,5 +70,24 @@ public sealed class InMemoryCourseLessonCatalog : ICourseLessonCatalog
             .ToList();
 
         return Task.FromResult<IReadOnlyList<CourseLessonInfo>>(ordered);
+    }
+
+    public Task<IReadOnlyDictionary<Guid, IReadOnlyList<CourseLessonInfo>>> GetLessonsByCoursesAsync(
+        IReadOnlyList<Guid> courseIds,
+        CancellationToken cancellationToken = default)
+    {
+        var result = new Dictionary<Guid, IReadOnlyList<CourseLessonInfo>>();
+        foreach (var courseId in courseIds.Distinct())
+        {
+            result[courseId] = _lessonsByCourse.TryGetValue(courseId, out var lessons)
+                ? lessons
+                    .OrderBy(l => l.SectionSortOrder)
+                    .ThenBy(l => l.SortOrder)
+                    .ThenBy(l => l.LessonId)
+                    .ToList()
+                : [];
+        }
+
+        return Task.FromResult<IReadOnlyDictionary<Guid, IReadOnlyList<CourseLessonInfo>>>(result);
     }
 }

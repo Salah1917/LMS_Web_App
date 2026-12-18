@@ -18,11 +18,21 @@ public interface IProgressRepository
         Guid courseId,
         CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyList<LessonProgress>> GetProgressByCourseIdsAsync(
+        Guid userId,
+        IReadOnlyList<Guid> courseIds,
+        CancellationToken cancellationToken = default);
+
     Task AddProgressAsync(LessonProgress progress, CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<QuizResult>> GetQuizResultsAsync(
         Guid userId,
         Guid courseId,
+        CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<QuizResult>> GetQuizResultsByCourseIdsAsync(
+        Guid userId,
+        IReadOnlyList<Guid> courseIds,
         CancellationToken cancellationToken = default);
 
     Task<QuizResult?> FindQuizResultAsync(
