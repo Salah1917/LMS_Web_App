@@ -3,6 +3,8 @@ using Lms.Modules.Auth;
 using Lms.Modules.Auth.Services;
 using Lms.Modules.Courses;
 using Lms.Modules.Courses.Services;
+using Lms.Modules.Enrollment;
+using Lms.Modules.Enrollment.Services;
 using Lms.Modules.Media;
 using Lms.Modules.Media.Services;
 using Lms.Modules.Users;
@@ -29,11 +31,13 @@ if (!builder.Environment.IsEnvironment("Testing"))
     builder.Services.AddUsersModule(builder.Configuration);
     builder.Services.AddCoursesModule(builder.Configuration);
     builder.Services.AddMediaModule(builder.Configuration);
+    builder.Services.AddEnrollmentModule(builder.Configuration);
     builder.Services.AddControllers()
         .AddApplicationPart(typeof(AuthManager).Assembly)
         .AddApplicationPart(typeof(UsersManager).Assembly)
         .AddApplicationPart(typeof(CoursesManager).Assembly)
-        .AddApplicationPart(typeof(MediaManager).Assembly);
+        .AddApplicationPart(typeof(MediaManager).Assembly)
+        .AddApplicationPart(typeof(EnrollmentManager).Assembly);
 
     var jwt = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>() ?? new JwtOptions();
     if (string.IsNullOrWhiteSpace(jwt.Secret))
