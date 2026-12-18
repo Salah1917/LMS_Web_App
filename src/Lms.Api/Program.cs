@@ -1,6 +1,8 @@
 using System.Text;
 using Lms.Modules.Auth;
 using Lms.Modules.Auth.Services;
+using Lms.Modules.Certificates;
+using Lms.Modules.Certificates.Services;
 using Lms.Modules.Courses;
 using Lms.Modules.Courses.Services;
 using Lms.Modules.Enrollment;
@@ -10,6 +12,7 @@ using Lms.Modules.Media.Services;
 using Lms.Modules.Payments;
 using Lms.Modules.Payments.Services;
 using Lms.Api.Progress;
+using Lms.Api.Certificates;
 using Lms.Modules.Progress;
 using Lms.Modules.Progress.Services;
 using Lms.Modules.Users;
@@ -40,6 +43,8 @@ if (!builder.Environment.IsEnvironment("Testing"))
     builder.Services.AddPaymentsModule(builder.Configuration);
     builder.Services.AddProgressModule(builder.Configuration);
     builder.Services.AddProgressIntegration();
+    builder.Services.AddCertificatesModule(builder.Configuration);
+    builder.Services.AddCertificatesIntegration();
     builder.Services.AddControllers()
         .AddApplicationPart(typeof(AuthManager).Assembly)
         .AddApplicationPart(typeof(UsersManager).Assembly)
@@ -47,7 +52,8 @@ if (!builder.Environment.IsEnvironment("Testing"))
         .AddApplicationPart(typeof(MediaManager).Assembly)
         .AddApplicationPart(typeof(EnrollmentManager).Assembly)
         .AddApplicationPart(typeof(PaymentsManager).Assembly)
-        .AddApplicationPart(typeof(ProgressManager).Assembly);
+        .AddApplicationPart(typeof(ProgressManager).Assembly)
+        .AddApplicationPart(typeof(CertificatesManager).Assembly);
 
     var jwt = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>() ?? new JwtOptions();
     if (string.IsNullOrWhiteSpace(jwt.Secret))
