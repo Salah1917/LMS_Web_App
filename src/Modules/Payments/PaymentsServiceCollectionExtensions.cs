@@ -31,6 +31,7 @@ public static class PaymentsServiceCollectionExtensions
         services.TryAddSingleton<IClock, SystemClock>();
 
         services.AddSingleton<ICourseCatalog, InMemoryCourseCatalog>();
+        services.AddSingleton<IEnrollmentChecker, StubEnrollmentChecker>();
         services.AddSingleton<IPaymentGateway, StubPaymentGateway>();
         services.AddSingleton<ICouponValidator, StubCouponValidator>();
         services.AddSingleton<IWebhookSignatureVerifier, StubWebhookSignatureVerifier>();

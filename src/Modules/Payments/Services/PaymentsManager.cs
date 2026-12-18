@@ -19,6 +19,7 @@ public sealed class PaymentsManager(
     ICourseCatalog courses,
     IPaymentGateway gateway,
     ICouponValidator coupons,
+    IEnrollmentChecker enrollmentChecker,
     IPublisher publisher,
     IClock clock,
     IOptions<PaymentsOptions> options) : IPaymentsApi
@@ -37,6 +38,12 @@ public sealed class PaymentsManager(
         if (course is null || !course.IsPublished)
         {
             return Fail<CheckoutResponse>("course_not_available", "The course is not available for checkout.", ErrorType.NotFound);
+        }
+
+        var alreadyEnrolled = await enrollmentChecker.IsEnrolledAsync(userId, course.CourseId, cancellationToken);
+        if (alreadyEnrolled)
+        {
+            return Fail<CheckoutResponse>("already_enrolled", "You are already enrolled in this course.", ErrorType.Conflict);
         }
 
         decimal discount = 0m;
