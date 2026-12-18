@@ -82,14 +82,23 @@ public sealed class Enrollment : AggregateRoot<Guid>
             return Fail<Enrollment>("payment_id_too_long", "The payment id is too long.", ErrorType.Validation);
         }
 
-        return Result<Enrollment>.Success(new Enrollment(
+        var enrollment = new Enrollment(
             Guid.NewGuid(),
             userId,
             courseId,
             source,
             isInstructorSelfEnrollment,
             string.IsNullOrWhiteSpace(paymentId) ? null : paymentId.Trim(),
+            clock.UtcNow);
+        enrollment.RaiseDomainEvent(new CourseEnrolled(
+            enrollment.Id,
+            userId,
+            courseId,
+            source,
+            isInstructorSelfEnrollment,
             clock.UtcNow));
+
+        return Result<Enrollment>.Success(enrollment);
     }
 
     public Result Complete(IClock clock)
