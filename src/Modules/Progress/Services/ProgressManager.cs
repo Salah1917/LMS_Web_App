@@ -73,7 +73,7 @@ public sealed class ProgressManager(
                 return Fail<LessonCompletionResponse>(marked.Error!);
             }
 
-            await repository.SaveChangesAsync(cancellationToken);
+            await repository.AddProgressAsync(progress, cancellationToken);
             var after = await CalculateAsync(userId, lesson.CourseId, cancellationToken);
             await PublishLessonCompletedAsync(progress, after.Percent, cancellationToken);
 
