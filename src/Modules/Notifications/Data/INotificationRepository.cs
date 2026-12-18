@@ -18,6 +18,14 @@ public interface INotificationRepository
         int pageSize = 20,
         CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Returns unread notifications for a user with change tracking enabled,
+    /// suitable for marking as read and persisting.
+    /// </summary>
+    Task<IReadOnlyList<Notification>> GetUnreadTrackedByUserAsync(
+        Guid userId,
+        CancellationToken cancellationToken = default);
+
     Task<int> CountByUserAsync(
         Guid userId,
         bool? unreadOnly = null,

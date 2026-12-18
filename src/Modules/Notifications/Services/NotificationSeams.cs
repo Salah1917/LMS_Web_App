@@ -1,4 +1,5 @@
 using Lms.Modules.Notifications.Domain;
+using Lms.SharedKernel.Common;
 
 namespace Lms.Modules.Notifications.Services;
 
@@ -37,6 +38,45 @@ public interface INotificationDeliveryLog
         string? errorMessage,
         int attemptNumber,
         CancellationToken cancellationToken = default);
+}
+
+/// <summary>
+/// Resolves a user's email address for email notifications. The Notifications
+/// module never references the Users or Auth modules; this seam is implemented
+/// by <c>Lms.Api</c> (or a test stub) and queried by handlers that need an
+/// email address but only have a user id.
+/// </summary>
+public interface IUserEmailProvider
+{
+    Task<Result<string>> GetEmailAsync(
+        Guid userId,
+        CancellationToken cancellationToken = default);
+}
+
+/// <summary>
+/// In-memory email provider used in tests and development. Returns a
+/// deterministic email for each user id without referencing Users/Auth.
+/// </summary>
+public sealed class InMemoryUserEmailProvider : IUserEmailProvider
+{
+    private readonly Dictionary<Guid, string> _emails = [];
+
+    public IReadOnlyDictionary<Guid, string> Emails => _emails;
+
+    public void Set(Guid userId, string email) => _emails[userId] = email;
+
+    public Task<Result<string>> GetEmailAsync(
+        Guid userId,
+        CancellationToken cancellationToken = default)
+    {
+        if (_emails.TryGetValue(userId, out var email))
+        {
+            return Task.FromResult(Result<string>.Success(email));
+        }
+
+        return Task.FromResult(Result<string>.Failure(
+            new Error("user_email_not_found", $"No email is known for user {userId}.", ErrorType.NotFound)));
+    }
 }
 
 /// <summary>

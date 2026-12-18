@@ -19,6 +19,7 @@ public sealed class NotificationsManager(
     IEmailSender emailSender,
     INotificationQueue notificationQueue,
     INotificationDeliveryLog deliveryLog,
+    IUserEmailProvider userEmailProvider,
     IClock clock) : INotificationsApi
 {
     public async Task<Result<NotificationsListResponse>> GetNotificationsAsync(
@@ -101,14 +102,9 @@ public sealed class NotificationsManager(
             return Fail<int>("user_id_required", "A user id is required.");
         }
 
-        var notifications = await repository.GetByUserAsync(
-            userId,
-            unreadOnly: null,
-            page: 1,
-            pageSize: int.MaxValue,
-            cancellationToken);
+        var notifications = await repository.GetUnreadTrackedByUserAsync(userId, cancellationToken);
 
-        var unread = notifications.Where(n => !n.ReadAt.HasValue).ToList();
+        var unread = notifications.ToList();
         foreach (var notification in unread)
         {
             notification.MarkAsRead(clock);
@@ -151,14 +147,15 @@ public sealed class NotificationsManager(
 
         if (string.IsNullOrWhiteSpace(request.Language))
         {
-            return Fail<NotificationPreferenceResponse>("language_required", "A language is required.");
+            return Fail<NotificationPreferenceResponse>("language_required", "A language is required.", ErrorType.Validation);
         }
 
         if (request.Language.Length > NotificationPreference.MaxLanguageLength)
         {
             return Fail<NotificationPreferenceResponse>(
                 "language_too_long",
-                $"Language cannot exceed {NotificationPreference.MaxLanguageLength} characters.");
+                $"Language cannot exceed {NotificationPreference.MaxLanguageLength} characters.",
+                ErrorType.Validation);
         }
 
         var preference = await repository.FindPreferenceByUserIdAsync(userId, cancellationToken);
@@ -249,6 +246,17 @@ public sealed class NotificationsManager(
         {
             return Result<Notification>.Failure(
                 new Error("promotional_opted_out", "The user has opted out of promotional emails.", ErrorType.Forbidden));
+        }
+
+        if (string.IsNullOrWhiteSpace(recipientEmail))
+        {
+            var emailResult = await userEmailProvider.GetEmailAsync(userId, cancellationToken);
+            if (!emailResult.IsSuccess)
+            {
+                return Result<Notification>.Failure(
+                    new Error("user_email_not_found", emailResult.Error!.Description, ErrorType.NotFound));
+            }
+            recipientEmail = emailResult.Value!;
         }
 
         var notification = Notification.Create(

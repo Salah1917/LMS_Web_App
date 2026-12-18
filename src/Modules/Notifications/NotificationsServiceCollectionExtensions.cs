@@ -32,6 +32,7 @@ public static class NotificationsServiceCollectionExtensions
         services.AddSingleton<IEmailSender, InMemoryEmailSender>();
         services.AddSingleton<INotificationQueue, InMemoryNotificationQueue>();
         services.AddSingleton<INotificationDeliveryLog, InMemoryNotificationDeliveryLog>();
+        services.AddSingleton<IUserEmailProvider, InMemoryUserEmailProvider>();
 
         services.AddScoped<INotificationRepository, NotificationRepository>();
         services.AddScoped<NotificationsManager>();

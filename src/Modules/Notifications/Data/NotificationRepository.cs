@@ -28,8 +28,8 @@ public sealed class NotificationRepository(NotificationDbContext db) : INotifica
         if (unreadOnly.HasValue)
         {
             query = unreadOnly.Value
-                ? query.Where(n => n.Status != NotificationStatus.Sent)
-                : query.Where(n => n.Status == NotificationStatus.Sent);
+                ? query.Where(n => !n.ReadAt.HasValue)
+                : query.Where(n => n.ReadAt.HasValue);
         }
 
         return await query
@@ -49,8 +49,8 @@ public sealed class NotificationRepository(NotificationDbContext db) : INotifica
         if (unreadOnly.HasValue)
         {
             query = unreadOnly.Value
-                ? query.Where(n => n.Status != NotificationStatus.Sent)
-                : query.Where(n => n.Status == NotificationStatus.Sent);
+                ? query.Where(n => !n.ReadAt.HasValue)
+                : query.Where(n => n.ReadAt.HasValue);
         }
 
         return await query.CountAsync(cancellationToken);
@@ -62,7 +62,7 @@ public sealed class NotificationRepository(NotificationDbContext db) : INotifica
     {
         return await db.Notifications
             .AsNoTracking()
-            .CountAsync(n => n.UserId == userId && n.Status != NotificationStatus.Sent, cancellationToken);
+            .CountAsync(n => n.UserId == userId && !n.ReadAt.HasValue, cancellationToken);
     }
 
     public async Task AddAsync(Notification notification, CancellationToken cancellationToken = default)
@@ -77,6 +77,16 @@ public sealed class NotificationRepository(NotificationDbContext db) : INotifica
     {
         await db.NotificationPreferences.AddAsync(preference, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<Notification>> GetUnreadTrackedByUserAsync(
+        Guid userId,
+        CancellationToken cancellationToken = default)
+    {
+        return await db.Notifications
+            .Where(n => n.UserId == userId && !n.ReadAt.HasValue)
+            .OrderByDescending(n => n.CreatedAt)
+            .ToListAsync(cancellationToken);
     }
 
     public Task SaveChangesAsync(CancellationToken cancellationToken = default) =>
