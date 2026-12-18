@@ -273,7 +273,7 @@ public sealed class AnalyticsRepository(AnalyticsDbContext db) : IAnalyticsRepos
         return await db.CourseMetrics
             .AsNoTracking()
             .Where(m => m.InstructorId == instructorId)
-            .SumAsync(m => m.NetRevenue, cancellationToken);
+            .SumAsync(m => m.TotalRevenue - m.TotalRefunds, cancellationToken);
     }
 
     public async Task<int> CountPublishedCoursesByInstructorAsync(
@@ -346,7 +346,7 @@ public sealed class AnalyticsRepository(AnalyticsDbContext db) : IAnalyticsRepos
     {
         return await db.CourseMetrics
             .AsNoTracking()
-            .SumAsync(m => m.NetRevenue, cancellationToken);
+            .SumAsync(m => m.TotalRevenue - m.TotalRefunds, cancellationToken);
     }
 
     public async Task<decimal> GetTotalPlatformFeesAsync(CancellationToken cancellationToken = default)
@@ -363,7 +363,7 @@ public sealed class AnalyticsRepository(AnalyticsDbContext db) : IAnalyticsRepos
         return await db.CourseMetrics
             .AsNoTracking()
             .OrderByDescending(m => m.TotalEnrollments)
-            .ThenByDescending(m => m.NetRevenue)
+            .ThenByDescending(m => m.TotalRevenue - m.TotalRefunds)
             .Take(take)
             .ToListAsync(cancellationToken);
     }
@@ -374,7 +374,7 @@ public sealed class AnalyticsRepository(AnalyticsDbContext db) : IAnalyticsRepos
     {
         return await db.CourseMetrics
             .AsNoTracking()
-            .OrderByDescending(m => m.NetRevenue)
+            .OrderByDescending(m => m.TotalRevenue - m.TotalRefunds)
             .Take(take)
             .ToListAsync(cancellationToken);
     }
@@ -392,7 +392,7 @@ public sealed class AnalyticsRepository(AnalyticsDbContext db) : IAnalyticsRepos
         return await db.CourseMetrics
             .AsNoTracking()
             .OrderByDescending(m => m.TotalEnrollments)
-            .ThenByDescending(m => m.NetRevenue)
+            .ThenByDescending(m => m.TotalRevenue - m.TotalRefunds)
             .ToListAsync(cancellationToken);
     }
 }

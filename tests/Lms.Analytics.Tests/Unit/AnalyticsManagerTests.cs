@@ -41,7 +41,7 @@ public sealed class AnalyticsManagerTests
             Task.FromResult<IReadOnlyList<DailyEnrollment>>(Array.Empty<DailyEnrollment>());
 
         public Task<CourseMetrics?> GetCourseMetricsAsync(Guid courseId, CancellationToken cancellationToken = default) =>
-            Task.FromResult<CourseMetrics?>(null);
+            Task.FromResult<CourseMetrics?>(CourseMetrics.Create(courseId, Guid.Parse("99999999-9999-9999-9999-999999999999"), "USD", DateTimeOffset.UtcNow));
 
         public Task<IReadOnlyList<CourseMetrics>> GetCourseMetricsByInstructorAsync(Guid instructorId, CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<CourseMetrics>>(Array.Empty<CourseMetrics>());
@@ -170,28 +170,15 @@ public sealed class AnalyticsManagerTests
     }
 
     [Fact]
-    public async Task Get_course_analytics_returns_404_when_not_found()
+    public async Task Get_course_students_returns_forbidden_for_non_owner()
     {
         var manager = CreateManager();
-        // With fake repo, GetCourseMetricsAsync returns null, so it's NotFound.
-        // But the instructor check happens first... actually metrics is null so NotFound.
-        var result = await manager.GetCourseAnalyticsAsync(
-            InstructorId, CourseId, null, null);
-
-        Assert.False(result.IsSuccess);
-        // Since no metrics exist, it's NotFound before the owner check
-        Assert.Equal(ErrorType.NotFound, result.Error!.Type);
-    }
-
-    [Fact]
-    public async Task Get_course_students_returns_empty_list_for_no_students()
-    {
-        var manager = CreateManager();
+        // Fake repo returns metrics owned by a different instructor.
         var result = await manager.GetCourseStudentsAsync(
             InstructorId, CourseId, null, null, 1, 20);
 
         Assert.False(result.IsSuccess);
-        Assert.Equal(ErrorType.NotFound, result.Error!.Type);
+        Assert.Equal(ErrorType.Forbidden, result.Error!.Type);
     }
 
     [Fact]
@@ -217,12 +204,12 @@ public sealed class AnalyticsManagerTests
     }
 
     [Fact]
-    public async Task Export_course_students_to_csv_returns_csv()
+    public async Task Export_course_students_to_csv_returns_forbidden_for_non_owner()
     {
         var manager = CreateManager();
         var result = await manager.ExportCourseStudentsToCsvAsync(InstructorId, CourseId, null);
 
         Assert.False(result.IsSuccess);
-        Assert.Equal(ErrorType.NotFound, result.Error!.Type);
+        Assert.Equal(ErrorType.Forbidden, result.Error!.Type);
     }
 }

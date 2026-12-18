@@ -7,6 +7,7 @@ using Lms.Modules.Analytics.Services;
 using Lms.SharedKernel.Events;
 using Lms.SharedKernel.Time;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -53,7 +54,17 @@ public sealed class AnalyticsApiFactory : WebApplicationFactory<Program>
 
             services.AddAuthentication("Test")
                 .AddScheme<AuthenticationSchemeOptions, TestAuthHandler>("Test", _ => { });
-            services.AddAuthorization();
+            services.AddAuthorization(options =>
+            {
+                options.AddPolicy("Admin", policy => policy
+                    .RequireAuthenticatedUser()
+                    .RequireClaim("role", "admin"));
+                options.AddPolicy("Instructor", policy => policy
+                    .RequireAuthenticatedUser()
+                    .RequireAssertion(context =>
+                        context.User.HasClaim("role", "instructor") ||
+                        context.User.HasClaim("role", "admin")));
+            });
             services.AddControllers().AddApplicationPart(typeof(AnalyticsManager).Assembly);
         });
     }
@@ -123,7 +134,7 @@ public sealed class TestAuthHandler(
 
         if (Request.Headers.TryGetValue("X-Test-User-Role", out var roleValues))
         {
-            claims.Add(new Claim(ClaimTypes.Role, roleValues.FirstOrDefault()!));
+            claims.Add(new Claim("role", roleValues.FirstOrDefault()!));
         }
 
         var identity = new ClaimsIdentity(claims, "Test");

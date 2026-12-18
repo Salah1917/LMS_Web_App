@@ -133,11 +133,8 @@ public sealed class CourseMetrics : Entity<Guid>
             throw new ArgumentException("Course id is required.", nameof(courseId));
         }
 
-        if (instructorId == Guid.Empty)
-        {
-            throw new ArgumentException("Instructor id is required.", nameof(instructorId));
-        }
-
+        // Instructor id may be unresolved (Guid.Empty) until CoursePublished
+        // sets it. Currency is always required.
         if (string.IsNullOrWhiteSpace(currency) || currency.Length > MaxCurrencyLength)
         {
             throw new ArgumentException($"Currency must be a non-empty code of at most {MaxCurrencyLength} characters.", nameof(currency));

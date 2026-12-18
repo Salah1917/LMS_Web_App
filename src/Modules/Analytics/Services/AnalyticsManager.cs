@@ -255,21 +255,59 @@ public sealed class AnalyticsManager(
         string? search,
         CancellationToken cancellationToken = default)
     {
-        var listResult = await GetCourseStudentsAsync(
-            instructorId,
+        if (instructorId == Guid.Empty)
+        {
+            return Result<string>.Failure(
+                new Error("instructor_id_required", "An instructor id is required.", ErrorType.Validation));
+        }
+
+        if (courseId == Guid.Empty)
+        {
+            return Result<string>.Failure(
+                new Error("course_id_required", "A course id is required.", ErrorType.Validation));
+        }
+
+        var metrics = await repository.GetCourseMetricsAsync(courseId, cancellationToken);
+        if (metrics is null)
+        {
+            return Result<string>.Failure(
+                new Error("course_not_found", "Course was not found.", ErrorType.NotFound));
+        }
+
+        if (metrics.InstructorId != instructorId)
+        {
+            return Result<string>.Failure(
+                new Error("not_course_owner", "You do not own this course.", ErrorType.Forbidden));
+        }
+
+        var studentIds = await repository.GetStudentIdsByCourseAsync(
             courseId,
-            search,
             null,
             1,
             int.MaxValue,
             cancellationToken);
 
-        if (!listResult.IsSuccess)
+        var students = new List<StudentSummary>();
+        foreach (var userId in studentIds)
         {
-            return Result<string>.Failure(listResult.Error!);
+            var name = await studentProfiles.GetNameAsync(userId, cancellationToken);
+            var avatarUrl = await studentProfiles.GetAvatarUrlAsync(userId, cancellationToken);
+            students.Add(new StudentSummary(
+                UserId: userId,
+                Name: name ?? string.Empty,
+                AvatarUrl: avatarUrl,
+                CourseId: courseId,
+                ProgressPercent: 0,
+                LastActiveAt: null));
         }
 
-        return Success(csvExport.ExportStudentsToCsv(listResult.Value.Data));
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim().ToLowerInvariant();
+            students.RemoveAll(s => !s.Name.ToLowerInvariant().Contains(term));
+        }
+
+        return Success(csvExport.ExportStudentsToCsv(students));
     }
 
     private async Task<IReadOnlyList<RatingBucket>> GetRatingDistributionAsync(

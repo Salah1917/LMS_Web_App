@@ -113,10 +113,10 @@ public sealed class AnalyticsDomainTests
     }
 
     [Fact]
-    public void Course_metrics_create_rejects_empty_instructor_id()
+    public void Course_metrics_create_allows_unresolved_instructor_id()
     {
-        Assert.Throws<ArgumentException>(() =>
-            CourseMetrics.Create(Guid.NewGuid(), Guid.Empty, "USD", DateTimeOffset.UtcNow));
+        var metrics = CourseMetrics.Create(Guid.NewGuid(), Guid.Empty, "USD", DateTimeOffset.UtcNow);
+        Assert.Equal(Guid.Empty, metrics.InstructorId);
     }
 
     [Fact]
