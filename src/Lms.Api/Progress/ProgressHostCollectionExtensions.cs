@@ -56,67 +56,127 @@ internal sealed class EnrollmentAccessAdapter(IEnrollmentApi enrollment) : IEnro
 /// </summary>
 internal sealed class CourseLessonCatalogAdapter(CoursesDbContext courses) : ICourseLessonCatalog
 {
-    public Task<CourseLessonInfo?> FindLessonAsync(
+    public async Task<CourseLessonInfo?> FindLessonAsync(
         Guid lessonId,
-        CancellationToken cancellationToken = default) =>
-        courses.Lessons
+        CancellationToken cancellationToken = default)
+    {
+        var lesson = await courses.Lessons
             .AsNoTracking()
-            .Where(lesson => lesson.Id == lessonId)
-            .Select(lesson => new CourseLessonInfo(
-                lesson.Id,
-                lesson.Section!.CourseId,
-                lesson.Section!.SortOrder,
-                lesson.SortOrder,
-                lesson.DurationSeconds))
+            .Where(candidate => candidate.Id == lessonId)
+            .Select(candidate => new
+            {
+                candidate.Id,
+                candidate.SectionId,
+                candidate.SortOrder,
+                candidate.DurationSeconds
+            })
             .FirstOrDefaultAsync(cancellationToken);
+
+        if (lesson is null)
+        {
+            return null;
+        }
+
+        var section = await courses.Sections
+            .AsNoTracking()
+            .Where(candidate => candidate.Id == lesson.SectionId)
+            .Select(candidate => new { candidate.CourseId, candidate.SortOrder })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        return section is null
+            ? null
+            : new CourseLessonInfo(
+                lesson.Id,
+                section.CourseId,
+                section.SortOrder,
+                lesson.SortOrder,
+                lesson.DurationSeconds);
+    }
 
     public async Task<IReadOnlyList<CourseLessonInfo>> GetLessonsAsync(
         Guid courseId,
         CancellationToken cancellationToken = default)
     {
+        var sections = await courses.Sections
+            .AsNoTracking()
+            .Where(section => section.CourseId == courseId)
+            .Select(section => new { section.Id, section.SortOrder })
+            .ToDictionaryAsync(section => section.Id, section => section.SortOrder, cancellationToken);
+
+        if (sections.Count == 0)
+        {
+            return [];
+        }
+
         var lessons = await courses.Lessons
             .AsNoTracking()
-            .Where(lesson => lesson.Section!.CourseId == courseId)
-            .OrderBy(lesson => lesson.Section!.SortOrder)
-            .ThenBy(lesson => lesson.SortOrder)
-            .ThenBy(lesson => lesson.Id)
-            .Select(lesson => new CourseLessonInfo(
-                lesson.Id,
-                lesson.Section!.CourseId,
-                lesson.Section!.SortOrder,
-                lesson.SortOrder,
-                lesson.DurationSeconds))
+            .Where(lesson => sections.ContainsKey(lesson.SectionId))
             .ToListAsync(cancellationToken);
 
-        return lessons;
+        return lessons
+            .Select(lesson => new CourseLessonInfo(
+                lesson.Id,
+                courseId,
+                sections[lesson.SectionId],
+                lesson.SortOrder,
+                lesson.DurationSeconds))
+            .OrderBy(lesson => lesson.SectionSortOrder)
+            .ThenBy(lesson => lesson.SortOrder)
+            .ThenBy(lesson => lesson.LessonId)
+            .ToList();
     }
 
     public async Task<IReadOnlyDictionary<Guid, IReadOnlyList<CourseLessonInfo>>> GetLessonsByCoursesAsync(
         IReadOnlyList<Guid> courseIds,
         CancellationToken cancellationToken = default)
     {
-        var lessons = await courses.Lessons
+        var distinctCourseIds = courseIds.Distinct().ToList();
+        var sections = await courses.Sections
             .AsNoTracking()
-            .Where(lesson => courseIds.Contains(lesson.Section!.CourseId))
-            .OrderBy(lesson => lesson.Section!.CourseId)
-            .ThenBy(lesson => lesson.Section!.SortOrder)
-            .ThenBy(lesson => lesson.SortOrder)
-            .ThenBy(lesson => lesson.Id)
-            .Select(lesson => new CourseLessonInfo(
-                lesson.Id,
-                lesson.Section!.CourseId,
-                lesson.Section!.SortOrder,
-                lesson.SortOrder,
-                lesson.DurationSeconds))
+            .Where(section => distinctCourseIds.Contains(section.CourseId))
+            .Select(section => new { section.Id, section.CourseId, section.SortOrder })
             .ToListAsync(cancellationToken);
 
-        var result = lessons
+        var result = distinctCourseIds.ToDictionary(
+            courseId => courseId,
+            courseId => (IReadOnlyList<CourseLessonInfo>)[]);
+
+        if (sections.Count == 0)
+        {
+            return result;
+        }
+
+        var sectionInfo = sections.ToDictionary(
+            section => section.Id,
+            section => (section.CourseId, section.SortOrder));
+
+        var lessons = await courses.Lessons
+            .AsNoTracking()
+            .Where(lesson => sectionInfo.ContainsKey(lesson.SectionId))
+            .ToListAsync(cancellationToken);
+
+        var projected = lessons
+            .Select(lesson => new CourseLessonInfo(
+                lesson.Id,
+                sectionInfo[lesson.SectionId].CourseId,
+                sectionInfo[lesson.SectionId].SortOrder,
+                lesson.SortOrder,
+                lesson.DurationSeconds))
+            .ToList();
+
+        var grouped = projected
             .GroupBy(lesson => lesson.CourseId)
             .ToDictionary(
                 group => group.Key,
-                group => (IReadOnlyList<CourseLessonInfo>)group.ToList());
+                group => (IReadOnlyList<CourseLessonInfo>)group
+                    .OrderBy(lesson => lesson.SectionSortOrder)
+                    .ThenBy(lesson => lesson.SortOrder)
+                    .ThenBy(lesson => lesson.LessonId)
+                    .ToList());
 
-        return result;
+        return distinctCourseIds.ToDictionary(
+            courseId => courseId,
+            courseId => grouped.GetValueOrDefault(courseId) ?? (IReadOnlyList<CourseLessonInfo>)[]);
     }
 }
 
