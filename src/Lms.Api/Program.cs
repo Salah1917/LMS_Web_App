@@ -9,6 +9,8 @@ using Lms.Modules.Enrollment;
 using Lms.Modules.Enrollment.Services;
 using Lms.Modules.Media;
 using Lms.Modules.Media.Services;
+using Lms.Modules.Notifications;
+using Lms.Modules.Notifications.Services;
 using Lms.Modules.Payments;
 using Lms.Modules.Payments.Services;
 using Lms.Api.Progress;
@@ -45,6 +47,7 @@ if (!builder.Environment.IsEnvironment("Testing"))
     builder.Services.AddProgressIntegration();
     builder.Services.AddCertificatesModule(builder.Configuration);
     builder.Services.AddCertificatesIntegration();
+    builder.Services.AddNotificationsModule(builder.Configuration);
     builder.Services.AddControllers()
         .AddApplicationPart(typeof(AuthManager).Assembly)
         .AddApplicationPart(typeof(UsersManager).Assembly)
@@ -53,7 +56,8 @@ if (!builder.Environment.IsEnvironment("Testing"))
         .AddApplicationPart(typeof(EnrollmentManager).Assembly)
         .AddApplicationPart(typeof(PaymentsManager).Assembly)
         .AddApplicationPart(typeof(ProgressManager).Assembly)
-        .AddApplicationPart(typeof(CertificatesManager).Assembly);
+        .AddApplicationPart(typeof(CertificatesManager).Assembly)
+        .AddApplicationPart(typeof(NotificationsManager).Assembly);
 
     var jwt = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>() ?? new JwtOptions();
     if (string.IsNullOrWhiteSpace(jwt.Secret))

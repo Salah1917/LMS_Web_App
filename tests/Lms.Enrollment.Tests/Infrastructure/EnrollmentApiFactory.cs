@@ -16,6 +16,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using EnrollmentAggregate = Lms.Modules.Enrollment.Domain.Enrollment;
+using EnrollmentCourseEnrolled = Lms.Modules.Enrollment.Domain.CourseEnrolled;
 
 namespace Lms.Enrollment.Tests.Infrastructure;
 
@@ -70,7 +71,7 @@ public sealed class EnrollmentApiFactory : WebApplicationFactory<Program>
 
             services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(EnrollmentDbContext).Assembly));
             services.AddSingleton(Events);
-            services.AddScoped<INotificationHandler<CourseEnrolled>, CourseEnrolledCapture>();
+            services.AddScoped<INotificationHandler<EnrollmentCourseEnrolled>, CourseEnrolledCapture>();
             services.AddScoped<INotificationHandler<EnrollmentRevoked>, EnrollmentRevokedCapture>();
 
             services.AddAuthentication("Test")
@@ -202,13 +203,13 @@ public sealed class TestClock(DateTimeOffset initial) : IClock
 
 public sealed class EnrollmentEventCapture
 {
-    public List<CourseEnrolled> Enrolled { get; } = [];
+    public List<EnrollmentCourseEnrolled> Enrolled { get; } = [];
     public List<EnrollmentRevoked> Revoked { get; } = [];
 }
 
-public sealed class CourseEnrolledCapture(EnrollmentEventCapture capture) : INotificationHandler<CourseEnrolled>
+public sealed class CourseEnrolledCapture(EnrollmentEventCapture capture) : INotificationHandler<EnrollmentCourseEnrolled>
 {
-    public Task Handle(CourseEnrolled notification, CancellationToken cancellationToken)
+    public Task Handle(EnrollmentCourseEnrolled notification, CancellationToken cancellationToken)
     {
         capture.Enrolled.Add(notification);
         return Task.CompletedTask;
