@@ -97,10 +97,10 @@ public sealed class LedgerEntry : Entity<Guid>
             instructorId,
             paymentId,
             LedgerEntryType.Reversal,
-            gross,
+            -gross,
             platformFeePercent,
-            platformFee,
-            instructorShare,
+            -platformFee,
+            -instructorShare,
             LedgerEntryStatus.Pending,
             reason,
             clock.UtcNow);

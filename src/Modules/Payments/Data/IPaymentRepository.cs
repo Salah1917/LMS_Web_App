@@ -15,6 +15,9 @@ public interface IPaymentRepository
     Task<Subscription?> FindActiveSubscriptionByUserAsync(
         Guid userId,
         CancellationToken cancellationToken = default);
+    Task<Subscription?> FindLatestSubscriptionByUserAsync(
+        Guid userId,
+        CancellationToken cancellationToken = default);
     Task<Subscription?> FindSubscriptionByIdAsync(Guid id, CancellationToken cancellationToken = default);
     Task<Plan?> FindPlanAsync(Guid id, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<Plan>> GetActivePlansAsync(CancellationToken cancellationToken = default);

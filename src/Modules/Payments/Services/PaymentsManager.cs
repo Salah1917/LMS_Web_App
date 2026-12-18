@@ -262,7 +262,7 @@ public sealed class PaymentsManager(
         Guid userId,
         CancellationToken cancellationToken = default)
     {
-        var subscription = await repository.FindActiveSubscriptionByUserAsync(userId, cancellationToken);
+        var subscription = await repository.FindLatestSubscriptionByUserAsync(userId, cancellationToken);
         if (subscription is null)
         {
             return Result<CurrentSubscriptionResponse?>.Success(null);
@@ -280,10 +280,14 @@ public sealed class PaymentsManager(
         Guid userId,
         CancellationToken cancellationToken = default)
     {
-        var subscription = await repository.FindActiveSubscriptionByUserAsync(userId, cancellationToken);
+        var subscription = await repository.FindLatestSubscriptionByUserAsync(userId, cancellationToken);
         if (subscription is null)
         {
-            return Fail("subscription_not_found", "No active subscription was found.", ErrorType.NotFound);
+            return Fail("subscription_not_found", "No subscription was found.", ErrorType.NotFound);
+        }
+        if (subscription.IsCanceled)
+        {
+            return Result.Success();
         }
 
         var canceled = subscription.SetCancelAtPeriodEnd(clock);
@@ -305,10 +309,10 @@ public sealed class PaymentsManager(
         CancellationToken cancellationToken = default)
     {
         var entries = await repository.GetLedgerEntriesAsync(instructorId, from, to, cancellationToken);
-        var totalGross = entries.Sum(e => e.Type == LedgerEntryType.Earned ? e.Gross : -e.Gross);
-        var totalEarned = entries.Where(e => e.Status == LedgerEntryStatus.PaidOut).Sum(e => e.Type == LedgerEntryType.Earned ? e.InstructorShare : -e.InstructorShare);
-        var pending = entries.Where(e => e.Status == LedgerEntryStatus.Pending).Sum(e => e.Type == LedgerEntryType.Earned ? e.InstructorShare : -e.InstructorShare);
-        var paidOut = entries.Where(e => e.Status == LedgerEntryStatus.PaidOut).Sum(e => e.Type == LedgerEntryType.Earned ? e.InstructorShare : -e.InstructorShare);
+        var totalGross = entries.Sum(e => e.Gross);
+        var totalEarned = entries.Sum(e => e.InstructorShare);
+        var pending = entries.Where(e => e.Status == LedgerEntryStatus.Pending).Sum(e => e.InstructorShare);
+        var paidOut = entries.Where(e => e.Status == LedgerEntryStatus.PaidOut).Sum(e => e.InstructorShare);
 
         return Result<EarningsSummaryResponse>.Success(new EarningsSummaryResponse(totalGross, totalEarned, pending, paidOut));
     }
@@ -395,7 +399,7 @@ public sealed class PaymentsManager(
             return;
         }
 
-        await repository.AddAsync(payment, cancellationToken);
+        await repository.SaveChangesAsync(cancellationToken);
         await CreateLedgerEntryAsync(payment, cancellationToken);
         await PublishPaymentSucceeded(payment, cancellationToken);
     }
@@ -419,7 +423,7 @@ public sealed class PaymentsManager(
             return;
         }
 
-        await repository.AddAsync(payment, cancellationToken);
+        await repository.SaveChangesAsync(cancellationToken);
         await PublishPaymentFailed(payment, "Payment failed.", cancellationToken);
     }
 

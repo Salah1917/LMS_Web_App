@@ -38,6 +38,14 @@ public sealed class PaymentRepository(PaymentsDbContext db) : IPaymentRepository
     public Task<Plan?> FindPlanAsync(Guid id, CancellationToken cancellationToken = default) =>
         db.Plans.FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
 
+    public Task<Subscription?> FindLatestSubscriptionByUserAsync(
+        Guid userId,
+        CancellationToken cancellationToken = default) =>
+        db.Subscriptions
+            .Where(s => s.UserId == userId)
+            .OrderByDescending(s => s.CreatedAt)
+            .FirstOrDefaultAsync(cancellationToken);
+
     public async Task<IReadOnlyList<Plan>> GetActivePlansAsync(CancellationToken cancellationToken = default) =>
         await db.Plans.Where(p => p.IsActive).ToListAsync(cancellationToken);
 

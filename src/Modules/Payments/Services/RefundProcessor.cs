@@ -59,20 +59,20 @@ public sealed class RefundProcessor(
             return new RefundOutcome(false, null, marked.Error!.Code, marked.Error.Description);
         }
 
-        var refundId = $"rf_{Guid.NewGuid():N}";
+        var providerRefundId = $"rf_{Guid.NewGuid():N}";
         var succeeded = Refund.Create(
             input.PaymentId,
             input.Amount,
             input.Reason,
-            refundId,
-            RefundStatus.Succeeded,
-            clock);
+            providerRefundId: providerRefundId,
+            status: RefundStatus.Succeeded,
+            clock: clock);
         if (!succeeded.IsSuccess)
         {
             return new RefundOutcome(false, null, succeeded.Error!.Code, succeeded.Error.Description);
         }
         await repository.AddAsync(succeeded.Value, cancellationToken);
 
-        return new RefundOutcome(true, refundId, null, null);
+        return new RefundOutcome(true, succeeded.Value.Id.ToString(), null, null);
     }
 }
