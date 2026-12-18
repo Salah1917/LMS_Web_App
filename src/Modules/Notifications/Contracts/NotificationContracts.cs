@@ -11,6 +11,7 @@ public sealed record NotificationResponse(
     [property: JsonPropertyName("recipient_email")] string RecipientEmail,
     [property: JsonPropertyName("subject")] string Subject,
     [property: JsonPropertyName("status")] string Status,
+    [property: JsonPropertyName("is_read")] bool IsRead,
     [property: JsonPropertyName("created_at")] DateTimeOffset CreatedAt,
     [property: JsonPropertyName("sent_at")] DateTimeOffset? SentAt,
     [property: JsonPropertyName("retry_count")] int RetryCount);

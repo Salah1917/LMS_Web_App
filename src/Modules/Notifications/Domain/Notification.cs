@@ -102,6 +102,7 @@ public sealed class Notification : Entity<Guid>
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset UpdatedAt { get; private set; }
     public DateTimeOffset? SentAt { get; private set; }
+    public DateTimeOffset? ReadAt { get; private set; }
     public int RetryCount { get; private set; }
     public DateTimeOffset? NextRetryAt { get; private set; }
 
@@ -201,6 +202,18 @@ public sealed class Notification : Entity<Guid>
     {
         Status = NotificationStatus.Suppressed;
         UpdatedAt = (clock ?? new SystemClock()).UtcNow;
+        return Result.Success();
+    }
+
+    public Result MarkAsRead(IClock? clock = null)
+    {
+        if (ReadAt.HasValue)
+        {
+            return Result.Success();
+        }
+
+        ReadAt = (clock ?? new SystemClock()).UtcNow;
+        UpdatedAt = ReadAt.Value;
         return Result.Success();
     }
 

@@ -50,6 +50,7 @@ namespace Lms.Modules.Notifications.Data.Migrations
                     CreatedAt = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: false),
                     UpdatedAt = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: false),
                     SentAt = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: true),
+                    ReadAt = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: true),
                     RetryCount = table.Column<int>(type: "int", nullable: false),
                     NextRetryAt = table.Column<DateTimeOffset>(type: "datetimeoffset", nullable: true)
                 },

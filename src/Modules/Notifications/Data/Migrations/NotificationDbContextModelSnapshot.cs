@@ -45,6 +45,9 @@ namespace Lms.Modules.Notifications.Data.Migrations
                     b.Property<DateTimeOffset?>("NextRetryAt")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<DateTimeOffset?>("ReadAt")
+                        .HasColumnType("datetimeoffset");
+
                     b.Property<string>("RecipientEmail")
                         .IsRequired()
                         .HasMaxLength(320)

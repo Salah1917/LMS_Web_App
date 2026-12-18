@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace Lms.Modules.Notifications.Data.Migrations
 {
     [DbContext(typeof(NotificationDbContext))]
-    [Migration("20261218214650_InitialCreate")]
+    [Migration("20261218214804_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />
@@ -46,6 +46,9 @@ namespace Lms.Modules.Notifications.Data.Migrations
                         .HasColumnType("nvarchar(1000)");
 
                     b.Property<DateTimeOffset?>("NextRetryAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("ReadAt")
                         .HasColumnType("datetimeoffset");
 
                     b.Property<string>("RecipientEmail")

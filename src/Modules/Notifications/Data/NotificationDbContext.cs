@@ -35,6 +35,7 @@ public sealed class NotificationDbContext : DbContext
             entity.Property(e => e.CreatedAt).IsRequired();
             entity.Property(e => e.UpdatedAt).IsRequired();
             entity.Property(e => e.SentAt);
+            entity.Property(e => e.ReadAt);
             entity.Property(e => e.RetryCount).IsRequired();
             entity.Property(e => e.NextRetryAt);
 
