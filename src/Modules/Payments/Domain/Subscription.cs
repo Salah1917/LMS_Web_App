@@ -143,6 +143,21 @@ public sealed class Subscription : AggregateRoot<Guid>
         return Result.Success();
     }
 
+    public Result SetStripeSubscriptionId(string stripeSubscriptionId)
+    {
+        if (string.IsNullOrWhiteSpace(stripeSubscriptionId))
+        {
+            return Fail("stripe_subscription_id_required", "A stripe subscription id is required.", ErrorType.Validation);
+        }
+        if (stripeSubscriptionId.Length > MaxStripeSubscriptionIdLength)
+        {
+            return Fail("stripe_subscription_id_too_long", "The stripe subscription id is too long.", ErrorType.Validation);
+        }
+
+        StripeSubscriptionId = stripeSubscriptionId.Trim();
+        return Result.Success();
+    }
+
     public Result AdvancePeriod(DateTimeOffset newPeriodStart, DateTimeOffset newPeriodEnd)
     {
         if (newPeriodEnd <= newPeriodStart)

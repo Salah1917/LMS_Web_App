@@ -20,7 +20,7 @@ public interface IPaymentGateway
         string currency,
         CancellationToken cancellationToken = default);
 
-    Task RefundAsync(
+    Task<bool> RefundAsync(
         Guid paymentId,
         decimal amount,
         string? reason,

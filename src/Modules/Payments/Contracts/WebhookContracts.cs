@@ -6,6 +6,8 @@ namespace Lms.Modules.Payments.Contracts;
 public sealed record WebhookEventRequest(
     [property: JsonPropertyName("event_id")] string EventId,
     [property: JsonPropertyName("type")] string Type,
+    [property: JsonPropertyName("payment_intent_id")] string? PaymentIntentId,
+    [property: JsonPropertyName("subscription_id")] string? SubscriptionId,
     [property: JsonPropertyName("payload")] string? Payload);
 
 /// <summary>Outcome of processing a webhook event.</summary>

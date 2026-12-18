@@ -62,7 +62,7 @@ public sealed class StubPaymentGateway : IPaymentGateway
         return Task.FromResult(result);
     }
 
-    public Task RefundAsync(
+    public Task<bool> RefundAsync(
         Guid paymentId,
         decimal amount,
         string? reason,
@@ -74,10 +74,10 @@ public sealed class StubPaymentGateway : IPaymentGateway
         if (FailNextRefund)
         {
             FailNextRefund = false;
-            return Task.CompletedTask;
+            return Task.FromResult(false);
         }
 
-        return Task.CompletedTask;
+        return Task.FromResult(true);
     }
 
     public Task CancelSubscriptionAsync(

@@ -7,6 +7,7 @@ public interface IPaymentRepository
 {
     Task<Payment?> FindByIdAsync(Guid id, CancellationToken cancellationToken = default);
     Task<Payment?> FindByPaymentIntentIdAsync(string paymentIntentId, CancellationToken cancellationToken = default);
+    Task<Subscription?> FindByStripeSubscriptionIdAsync(string stripeSubscriptionId, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<Payment>> GetByUserAsync(
         Guid userId,
         PaymentStatus? status,

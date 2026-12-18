@@ -14,6 +14,11 @@ public sealed class PaymentRepository(PaymentsDbContext db) : IPaymentRepository
         CancellationToken cancellationToken = default) =>
         db.Payments.FirstOrDefaultAsync(p => p.PaymentIntentId == paymentIntentId, cancellationToken);
 
+    public Task<Subscription?> FindByStripeSubscriptionIdAsync(
+        string stripeSubscriptionId,
+        CancellationToken cancellationToken = default) =>
+        db.Subscriptions.FirstOrDefaultAsync(s => s.StripeSubscriptionId == stripeSubscriptionId, cancellationToken);
+
     public async Task<IReadOnlyList<Payment>> GetByUserAsync(
         Guid userId,
         PaymentStatus? status,
