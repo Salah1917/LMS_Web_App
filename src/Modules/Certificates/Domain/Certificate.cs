@@ -115,9 +115,10 @@ public sealed class Certificate : Entity<Guid>
         {
             return Fail("completion_percent_invalid", "Completion percent must be between zero and 100.");
         }
+        var normalizedCode = verificationCode.Trim().ToUpperInvariant();
         if (string.IsNullOrWhiteSpace(verificationCode) ||
-            verificationCode.Length != CodeLength ||
-            !IsBase32(verificationCode))
+            normalizedCode.Length != CodeLength ||
+            !IsBase32(normalizedCode))
         {
             return Fail("verification_code_invalid", $"A verification code must be {CodeLength} base32 characters.");
         }
