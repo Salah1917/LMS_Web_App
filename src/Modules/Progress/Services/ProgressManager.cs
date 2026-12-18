@@ -307,16 +307,20 @@ public sealed class ProgressManager(
         }
 
         var progresses = await repository.GetProgressByCourseAsync(userId, courseId, cancellationToken);
-        var last = progresses.OrderByDescending(p => p.LastActivityAt).FirstOrDefault();
-        if (last is not null)
-        {
-            return Success(new ContinueCourseResponse(last.LessonId, last.PositionSeconds));
-        }
-
         var lessons = await catalog.GetLessonsAsync(courseId, cancellationToken);
         if (lessons.Count == 0)
         {
             return Fail<ContinueCourseResponse>("course_not_found", "The course was not found.", ErrorType.NotFound);
+        }
+
+        var lessonIds = lessons.Select(lesson => lesson.LessonId).ToHashSet();
+        var last = progresses
+            .Where(progress => lessonIds.Contains(progress.LessonId))
+            .OrderByDescending(progress => progress.LastActivityAt)
+            .FirstOrDefault();
+        if (last is not null)
+        {
+            return Success(new ContinueCourseResponse(last.LessonId, last.PositionSeconds));
         }
 
         var first = lessons[0];
@@ -464,33 +468,37 @@ public sealed class ProgressManager(
             .Select((lesson, index) => (lesson.LessonId, index))
             .ToDictionary(x => x.LessonId, x => x.index);
 
-        var completedIds = progresses
-            .Where(p => p.IsCompleted && order.ContainsKey(p.LessonId))
-            .OrderBy(p => order[p.LessonId])
-            .Select(p => p.LessonId)
+        var validProgresses = progresses
+            .Where(progress => order.ContainsKey(progress.LessonId))
+            .ToList();
+
+        var completedIds = validProgresses
+            .Where(progress => progress.IsCompleted)
+            .OrderBy(progress => order[progress.LessonId])
+            .Select(progress => progress.LessonId)
             .ToList();
 
         var percent = lessons.Count == 0
             ? 0m
             : Math.Round((decimal)completedIds.Count / lessons.Count * 100m, 2);
 
-        var lastActivity = progresses
-            .Select(p => p.LastActivityAt)
-            .Concat(quizzes.Select(q => q.CompletedAt))
-            .DefaultIfEmpty(DateTimeOffset.MinValue)
+        var lastActivity = validProgresses
+            .Select(progress => progress.LastActivityAt)
+            .Concat(quizzes.Select(quiz => quiz.CompletedAt))
+            .DefaultIfEmpty(DateTimeOffset.UnixEpoch)
             .Max();
 
-        var lastLessonId = progresses
-            .OrderByDescending(p => p.LastActivityAt)
-            .Select(p => (Guid?)p.LessonId)
+        var lastLessonId = validProgresses
+            .OrderByDescending(progress => progress.LastActivityAt)
+            .Select(progress => (Guid?)progress.LessonId)
             .FirstOrDefault();
 
         DateTimeOffset? completedAt = null;
         if (percent >= 100m)
         {
-            completedAt = progresses
-                .Where(p => p.IsCompleted && p.CompletedAt.HasValue)
-                .Select(p => p.CompletedAt)
+            completedAt = validProgresses
+                .Where(progress => progress.IsCompleted && progress.CompletedAt.HasValue)
+                .Select(progress => progress.CompletedAt)
                 .Max();
         }
 
