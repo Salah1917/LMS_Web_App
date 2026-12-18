@@ -40,4 +40,11 @@ public interface IAnalyticsApi
     /// <summary>Admin platform stats. Admins only.</summary>
     Task<Result<AdminPlatformStatsResponse>> GetAdminPlatformStatsAsync(
         CancellationToken cancellationToken = default);
+
+    /// <summary>Exports all students in a course to CSV. Owners only.</summary>
+    Task<Result<string>> ExportCourseStudentsToCsvAsync(
+        Guid instructorId,
+        Guid courseId,
+        string? search,
+        CancellationToken cancellationToken = default);
 }
