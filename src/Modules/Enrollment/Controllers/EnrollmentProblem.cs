@@ -1,5 +1,6 @@
 using Lms.SharedKernel.Common;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 
 namespace Lms.Modules.Enrollment.Controllers;
 
@@ -19,6 +20,17 @@ internal static class EnrollmentProblem
 
         return extensions;
     }
+
+    public static IActionResult Forbidden(Guid courseId) => new ObjectResult(new
+    {
+        status = StatusCodes.Status403Forbidden,
+        title = "Course access denied.",
+        code = "course_access_denied",
+        course_id = courseId
+    })
+    {
+        StatusCode = StatusCodes.Status403Forbidden
+    };
 
     public static int MapStatus(ErrorType type) => type switch
     {
