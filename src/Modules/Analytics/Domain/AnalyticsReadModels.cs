@@ -318,3 +318,50 @@ public sealed class RatingDistribution : Entity<Guid>
         UpdatedAt = occurredAt;
     }
 }
+
+/// <summary>
+/// Read-model tracking which students are enrolled in which courses.
+/// Projected idempotently from <see cref="Lms.SharedKernel.Events.CourseEnrolled"/>.
+/// </summary>
+public sealed class StudentEnrollment : Entity<Guid>
+{
+    private StudentEnrollment() : base(Guid.Empty) { }
+
+    private StudentEnrollment(
+        Guid id,
+        Guid userId,
+        Guid courseId,
+        DateTimeOffset enrolledAt)
+        : base(id)
+    {
+        UserId = userId;
+        CourseId = courseId;
+        EnrolledAt = enrolledAt;
+    }
+
+    public Guid UserId { get; private set; }
+    public Guid CourseId { get; private set; }
+    public DateTimeOffset EnrolledAt { get; private set; }
+
+    public static StudentEnrollment Create(
+        Guid userId,
+        Guid courseId,
+        DateTimeOffset enrolledAt)
+    {
+        if (userId == Guid.Empty)
+        {
+            throw new ArgumentException("User id is required.", nameof(userId));
+        }
+
+        if (courseId == Guid.Empty)
+        {
+            throw new ArgumentException("Course id is required.", nameof(courseId));
+        }
+
+        return new StudentEnrollment(
+            Guid.NewGuid(),
+            userId,
+            courseId,
+            enrolledAt);
+    }
+}

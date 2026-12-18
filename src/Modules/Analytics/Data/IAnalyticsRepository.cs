@@ -20,6 +20,17 @@ public interface IAnalyticsRepository
         DateTimeOffset occurredAt,
         CancellationToken cancellationToken = default);
 
+    /// <summary>Returns true if a student enrollment has already been projected.</summary>
+    Task<bool> StudentEnrollmentProjectedAsync(Guid userId, Guid courseId, CancellationToken cancellationToken = default);
+
+    /// <summary>Adds a student-course enrollment read model.</summary>
+    Task AddStudentEnrollmentAsync(
+        Guid id,
+        Guid userId,
+        Guid courseId,
+        DateTimeOffset enrolledAt,
+        CancellationToken cancellationToken = default);
+
     /// <summary>
     /// Upserts course metrics, optionally recording an enrollment, completion,
     /// revenue, or refund.
@@ -72,6 +83,22 @@ public interface IAnalyticsRepository
         Guid courseId,
         CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyList<RatingDistribution>> GetRatingDistributionsByCourseAsync(
+        Guid courseId,
+        CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<Guid>> GetStudentIdsByCourseAsync(
+        Guid courseId,
+        string? search,
+        int page,
+        int pageSize,
+        CancellationToken cancellationToken = default);
+
+    Task<int> CountStudentsByCourseAsync(
+        Guid courseId,
+        string? search,
+        CancellationToken cancellationToken = default);
+
     Task<int> CountTotalEnrollmentsByInstructorAsync(
         Guid instructorId,
         CancellationToken cancellationToken = default);
@@ -114,5 +141,8 @@ public interface IAnalyticsRepository
 
     Task<IReadOnlyList<CourseMetrics>> GetTopCoursesByStudentsAsync(
         int take,
+        CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<CourseMetrics>> GetAllCourseMetricsAsync(
         CancellationToken cancellationToken = default);
 }

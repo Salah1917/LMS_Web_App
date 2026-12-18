@@ -29,6 +29,28 @@ public sealed class AnalyticsRepository(AnalyticsDbContext db) : IAnalyticsRepos
         await db.DailyEnrollments.AddAsync(enrollment, cancellationToken);
     }
 
+    public async Task<bool> StudentEnrollmentProjectedAsync(
+        Guid userId,
+        Guid courseId,
+        CancellationToken cancellationToken = default)
+    {
+        return await db.StudentEnrollments
+            .AsNoTracking()
+            .AnyAsync(s => s.UserId == userId && s.CourseId == courseId, cancellationToken);
+    }
+
+    public async Task AddStudentEnrollmentAsync(
+        Guid id,
+        Guid userId,
+        Guid courseId,
+        DateTimeOffset enrolledAt,
+        CancellationToken cancellationToken = default)
+    {
+        var enrollment = StudentEnrollment.Create(userId, courseId, enrolledAt);
+        db.Entry(enrollment).Property(nameof(StudentEnrollment.Id)).CurrentValue = id;
+        await db.StudentEnrollments.AddAsync(enrollment, cancellationToken);
+    }
+
     public async Task UpsertCourseMetricsAsync(
         Guid courseId,
         Guid instructorId,
@@ -179,6 +201,49 @@ public sealed class AnalyticsRepository(AnalyticsDbContext db) : IAnalyticsRepos
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<RatingDistribution>> GetRatingDistributionsByCourseAsync(
+        Guid courseId,
+        CancellationToken cancellationToken = default)
+    {
+        return await db.RatingDistributions
+            .AsNoTracking()
+            .Where(r => r.CourseId == courseId)
+            .OrderBy(r => r.Rating)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<Guid>> GetStudentIdsByCourseAsync(
+        Guid courseId,
+        string? search,
+        int page,
+        int pageSize,
+        CancellationToken cancellationToken = default)
+    {
+        // Analytics only knows user ids; name-based search requires the
+        // IStudentProfileProvider seam. Return all matching student ids
+        // paginated; the manager filters by name via the provider.
+        var query = db.StudentEnrollments
+            .AsNoTracking()
+            .Where(s => s.CourseId == courseId)
+            .OrderBy(s => s.EnrolledAt);
+
+        return await query
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .Select(s => s.UserId)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<int> CountStudentsByCourseAsync(
+        Guid courseId,
+        string? search,
+        CancellationToken cancellationToken = default)
+    {
+        return await db.StudentEnrollments
+            .AsNoTracking()
+            .CountAsync(s => s.CourseId == courseId, cancellationToken);
+    }
+
     public async Task<int> CountTotalEnrollmentsByInstructorAsync(
         Guid instructorId,
         CancellationToken cancellationToken = default)
@@ -319,5 +384,15 @@ public sealed class AnalyticsRepository(AnalyticsDbContext db) : IAnalyticsRepos
         CancellationToken cancellationToken = default)
     {
         return await GetTopCoursesByEnrollmentsAsync(take, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<CourseMetrics>> GetAllCourseMetricsAsync(
+        CancellationToken cancellationToken = default)
+    {
+        return await db.CourseMetrics
+            .AsNoTracking()
+            .OrderByDescending(m => m.TotalEnrollments)
+            .ThenByDescending(m => m.NetRevenue)
+            .ToListAsync(cancellationToken);
     }
 }

@@ -15,6 +15,7 @@ public sealed class AnalyticsDbContext : DbContext
     public DbSet<CourseMetrics> CourseMetrics => Set<CourseMetrics>();
     public DbSet<LessonMetrics> LessonMetrics => Set<LessonMetrics>();
     public DbSet<RatingDistribution> RatingDistributions => Set<RatingDistribution>();
+    public DbSet<StudentEnrollment> StudentEnrollments => Set<StudentEnrollment>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -89,6 +90,24 @@ public sealed class AnalyticsDbContext : DbContext
             entity.HasIndex(e => new { e.CourseId, e.Rating })
                 .IsUnique()
                 .HasDatabaseName("ux_rating_distributions_course_rating");
+        });
+
+        modelBuilder.Entity<StudentEnrollment>(entity =>
+        {
+            entity.ToTable("StudentEnrollments");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Id).ValueGeneratedNever();
+            entity.Property(e => e.UserId).IsRequired();
+            entity.Property(e => e.CourseId).IsRequired();
+            entity.Property(e => e.EnrolledAt).IsRequired();
+
+            entity.HasIndex(e => new { e.UserId, e.CourseId })
+                .IsUnique()
+                .HasDatabaseName("ux_student_enrollments_user_course");
+            entity.HasIndex(e => e.CourseId)
+                .HasDatabaseName("ix_student_enrollments_course");
+            entity.HasIndex(e => e.UserId)
+                .HasDatabaseName("ix_student_enrollments_user");
         });
 
         base.OnModelCreating(modelBuilder);

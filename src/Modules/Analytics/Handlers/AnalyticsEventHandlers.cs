@@ -29,6 +29,17 @@ public sealed class CourseEnrolledHandler(
             notification.OccurredAt,
             cancellationToken);
 
+        // Project the student-course enrollment (idempotent by user+course).
+        if (!await repository.StudentEnrollmentProjectedAsync(notification.UserId, notification.CourseId, cancellationToken))
+        {
+            await repository.AddStudentEnrollmentAsync(
+                notification.EnrollmentId,
+                notification.UserId,
+                notification.CourseId,
+                notification.OccurredAt,
+                cancellationToken);
+        }
+
         await repository.UpsertCourseMetricsAsync(
             notification.CourseId,
             instructorId: Guid.Empty,
