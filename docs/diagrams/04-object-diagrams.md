@@ -77,3 +77,34 @@ flowchart LR
     CM --> RD2
     CM --> RD3
   end
+
+## 5. Quiz attempt and result snapshot
+
+```mermaid
+flowchart LR
+  subgraph QuizzesDb
+    Q["Quiz qz_1 course=crs_77 lesson=les_1<br/>instructor=inst_99 latest_version_number=2"]
+    V1["QuizVersion v1 pass_percent=50 max_attempts=2<br/>shuffle_questions=true show_answers_after=after_pass"]
+    V2["QuizVersion v2 created after first attempt<br/>settings snapshot copied from v1"]
+    QU["Question q1 type=multiple_choice points=4<br/>partial_credit=true"]
+    O1["Option a is_correct=true"]
+    O2["Option b is_correct=true"]
+    O3["Option c is_correct=false"]
+    AT["QuizAttempt at_1 user=usr_1 version=v1<br/>status=submitted score=2 max_score=4 passed=true<br/>timed_out=false submitted_at=T2"]
+    AA["AttemptAnswer q1 selected=[a,c] correct=[a,b]<br/>is_correct=false points_awarded=2 points_possible=4"]
+    Q --> V1
+    V1 -->|"new version on edit"| V2
+    V1 --> QU
+    QU --> O1
+    QU --> O2
+    QU --> O3
+    V1 --> AT
+    AT --> AA
+  end
+  subgraph ProgressDb
+    QR["QuizResult usr_1 → crs_77 quiz=qz_1<br/>score=2 max_score=4 completed=true"]
+    LP["LessonProgress usr_1 → les_1 completed=true"]
+    QR --> LP
+  end
+  AT -.->|"QuizSubmitted"| QR
+```

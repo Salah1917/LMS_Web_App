@@ -35,7 +35,7 @@ flowchart TB
     CERT[Certificates Module<br/>certificates schema]
     NOT[Notifications Module<br/>notifications schema]
     AN[Analytics Module<br/>analytics schema]
-    QZ[Quizzes Module<br/>quizzes schema (planned)]
+    QZ[Quizzes Module<br/>quizzes schema]
   end
   subgraph DATA["Data stores"]
     SQL[(SQL Server<br/>one DB, 11 schemas)]
@@ -52,12 +52,16 @@ flowchart TB
   GW --> CERT
   GW --> NOT
   GW --> AN
+  GW --> QZ
   GW -.->|"POST /api/payments/webhook only"| PAY
-  AUTH & USR & CRS & MED & ENR & PAY & PROG & CERT & NOT & AN --> SQL
+  AUTH & USR & CRS & MED & ENR & PAY & PROG & CERT & NOT & AN & QZ --> SQL
   USR & ENR & CRS --> RED
   MED --> MIN
   GW --> RED
 ```
+
+All 11 modules are implemented (`11/11`); `Lms.Modules.Quizzes` is the last
+module to land and depends only on `Lms.SharedKernel`.
 
 ## Module dependency / isolation
 
@@ -75,7 +79,8 @@ flowchart LR
   CERT[Certificates Module]
   NOT[Notifications Module]
   AN[Analytics Module]
-  QZ[Quizzes Module<br/>(seam only)]
+  QZ[Quizzes Module<br/>quizzes schema,<br/>SharedKernel only]
+  ADAPTERS[Lms.Api host adapters<br/>IQuizLessonAccess<br/>IQuizLessonCompletion<br/>ICertificateRequiredQuizzes]
   HOST --> AUTH
   HOST --> USR
   HOST --> CRS
@@ -86,7 +91,9 @@ flowchart LR
   HOST --> CERT
   HOST --> NOT
   HOST --> AN
-  HOST -.->|"seam only"| QZ
+  HOST --> QZ
+  HOST -.->|"cross-module seams"| ADAPTERS
+  ADAPTERS -.->|"IEnrollmentApi.CanAccess<br/>IProgressApi.CompleteLessonAsync<br/>QuizSubmitted gate"| QZ
   AUTH --> SK
   USR --> SK
   CRS --> SK
@@ -97,9 +104,9 @@ flowchart LR
   CERT --> SK
   NOT --> SK
   AN --> SK
-  QZ -.-> SK
-  linkStyle 10,11,12,13,14,15,16,17,18 stroke-width:2px,color:#666
-  linkStyle 0,1,2,3,4,5,6,7,8,9 stroke:#0066cc
+  QZ --> SK
+  linkStyle 11,12,13,14,15,16,17,18,19,20,21,22,23 stroke-width:2px,color:#666
+  linkStyle 0,1,2,3,4,5,6,7,8,9,10 stroke:#0066cc
 ```
 
 ## Event topology (in-process MediatR)
@@ -118,8 +125,8 @@ flowchart LR
   PROG -->|"LessonCompleted<br/>CourseCompleted"| BUS
   BUS --> PAY[Payments]
   PAY -->|"PaymentSucceeded<br/>PaymentFailed<br/>PaymentRefunded<br/>SubscriptionPastDue"| BUS
-  QZ[Quizzes] -.->|"QuizSubmitted (planned)"| BUS
-  BUS -.-> QZ
+  QZ[Quizzes] -->|"QuizSubmitted<br/>(shared Lms.SharedKernel contract)"| BUS
+  BUS --> QZ
 ```
 
 ## Checkout runtime topology (sync + async)
@@ -150,8 +157,9 @@ Elasticsearch `9200`, MinIO `9000` + console `9001`, MailHog `1025`/`8025`.
 
 **Databases.** Create one database before first boot with schemas:
 `auth`, `users`, `courses`, `media`, `enrollment`, `payments`, `progress`,
-`certificates`, `notifications`, `analytics`. Services do **not** auto-migrate
-— run `dotnet ef database update` per module migration after creation.
+`certificates`, `notifications`, `analytics`, `quizzes`. Services do **not**
+auto-migrate — run `dotnet ef database update` per module migration after
+creation.
 
 **Required environment variables** (`Section__Key` naming). Shared:
 `ConnectionStrings__DefaultConnection`, `Jwt__Secret` (≥32 chars),

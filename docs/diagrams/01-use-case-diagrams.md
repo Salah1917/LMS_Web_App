@@ -34,6 +34,9 @@ flowchart LR
   Student --> UC17((Leave Course Review))
   Student --> UC18((Manage Notification Preferences))
   Student --> UC19((Download Certificate))
+  Student --> UC33((Start / Resume Quiz Attempt))
+  Student --> UC34((Submit Quiz Attempt))
+  Student --> UC35((View My Quiz Attempt History))
   Instructor --> UC2
   Instructor --> UC8
   Instructor --> UC9
@@ -46,6 +49,9 @@ flowchart LR
   Instructor --> UC23((Upload Video / Resources))
   Instructor --> UC24((View Instructor Earnings))
   Instructor --> UC25((View Course Analytics))
+  Instructor --> UC36((Author Quiz & Questions))
+  Instructor --> UC37((Version Quiz on Edit with Attempts))
+  Instructor --> UC38((View Quiz Results))
   Admin --> UC26((List and Search Users))
   Admin --> UC27((Suspend / Reactivate / Ban User))
   Admin --> UC28((Revoke User Tokens))
@@ -54,6 +60,10 @@ flowchart LR
   Admin --> UC31((Force-Unpublish Course))
   Admin --> UC32((View Platform Analytics))
 ```
+
+Quizzes (`UC33`–`UC38`) is implemented on `feat/quizzes-retro`; the later
+`ExaminationSystem` slice will reuse the same `IQuizzesApi` seam rather than
+introducing a second authoring/attempt flow.
 
 ## External actors
 
