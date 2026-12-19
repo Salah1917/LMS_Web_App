@@ -22,20 +22,41 @@ using Lms.Modules.Progress;
 using Lms.Modules.Progress.Services;
 using Lms.Modules.Users;
 using Lms.Modules.Users.Services;
+using Lms.SharedKernel.Correlation;
+using Lms.SharedKernel.Middleware;
 using Lms.SharedKernel.Time;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
+using Serilog;
+using Serilog.Events;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Configure structured logging with correlation ID enrichment.
+builder.Host.UseSerilog((context, services, configuration) =>
+{
+    configuration
+        .MinimumLevel.Override("Microsoft", LogEventLevel.Warning)
+        .MinimumLevel.Override("System", LogEventLevel.Warning)
+        .Enrich.FromLogContext()
+        .WriteTo.Console(
+            outputTemplate:
+            "[{Timestamp:HH:mm:ss} {Level:u3}] {CorrelationId} {SourceContext} {Message:lj}{NewLine}{Exception}"
+        );
+});
 
 builder.Services.AddProblemDetails();
 builder.Services
     .AddHealthChecks()
     .AddCheck("self", () => HealthCheckResult.Healthy(), tags: ["live", "ready"]);
 builder.Services.AddSingleton<IClock, SystemClock>();
+
+// Correlation services: ambient request-id context propagated through logs.
+builder.Services.AddSingleton<ICorrelationContext, CorrelationContext>();
+builder.Services.AddSingleton<ICorrelationIdFactory, CorrelationIdFactory>();
 
 if (!builder.Environment.IsEnvironment("Testing"))
 {
@@ -108,6 +129,9 @@ if (builder.Environment.IsDevelopment())
 var app = builder.Build();
 
 app.UseExceptionHandler();
+// Correlation ID middleware: assigns/propagates X-Request-Id, echoes on response,
+// enriches Serilog log context. Placed early in the pipeline.
+app.UseMiddleware<CorrelationIdMiddleware>();
 app.UseStatusCodePages();
 app.UseAuthentication();
 app.UseAuthorization();
