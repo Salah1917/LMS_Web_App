@@ -132,6 +132,42 @@ sequenceDiagram
   Med->>S3: delete raw file after retention
 ```
 
+## Student quiz attempt → submit → server-clock grading → QuizSubmitted
+
+```mermaid
+sequenceDiagram
+  participant S as Student
+  participant API as LMS API Host
+  participant QZ as Quizzes Module
+  participant An as Analytics Module
+  participant Prog as Progress Module
+  participant N as Notifications Module
+  participant Cert as Certificates Module
+  S->>API: POST /api/quizzes/{id}/attempts (write tier)
+  API->>QZ: StartAttemptAsync(student_id, quiz_id)
+  QZ->>QZ: check max_attempts cap → 403 {attempts_used, max_attempts}
+  QZ->>QZ: persist shuffled question/option order
+  API-->>S: 200 StartAttemptResponse (no is_correct)
+  S->>API: POST /api/quiz-attempts/{id}/submit {answers}
+  API->>QZ: SubmitAttemptAsync(student_id, attempt_id, request)
+  QZ->>QZ: reject double submit → 409
+  QZ->>QZ: reject non-owner → 403
+  QZ->>QZ: server clock vs ExpiresAt (+ grace) → timed_out
+  QZ->>QZ: grade all-or-nothing or PartialCredit (multiple_choice)
+  QZ->>QZ: store AttemptAnswers snapshots + result
+  QZ-->>API: AttemptResultResponse per show_answers_after
+  API-->>S: 200 {score, max_score, timed_out, passed}
+  QZ--)An: QuizSubmitted event (shared contract)
+  An->>An: upsert quiz metrics
+  QZ--)Prog: passed quiz lesson → CompleteLessonAsync(idempotent)
+  Prog->>Prog: recompute course progress percent
+  QZ--)N: honour notification preferences
+  Cert [upstream seam:] ICertificateRequiredQuizzes
+  rect rgb(240, 240, 240)
+    note right of QZ: ExaminationSystem swap seam: replace Quiz backing store behind the same IQuizzesApi/IQuizLessonAccess seam; host adapters unchanged.
+  end
+```
+
 ## Analytics: instructor overview query
 
 ```mermaid

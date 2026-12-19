@@ -60,6 +60,34 @@ flowchart TD
   D --> H[Analytics: upsert course metrics]
 ```
 
+## Quiz authoring → attempt → submit → grade flow
+
+```mermaid
+flowchart TD
+  A[Instructor creates quiz, questions and settings] --> B{Quiz already has attempts?}
+  B -->|yes| C[Clone latest quiz_version on edit]
+  B -->|no| D[Edit current quiz_version]
+  C --> E[Student starts or resumes attempt]
+  D --> E
+  E --> F{Max attempts reached?}
+  F -->|yes| G[403 with attempts_used and max_attempts]
+  F -->|no| H[Persist shuffled question and option order]
+  H --> I[Return attempt without is_correct]
+  I --> J[Student submits answers]
+  J --> K{Already submitted?}
+  K -->|yes| L[409 attempt_already_submitted]
+  K -->|no| M{Server clock past expiry and grace?}
+  M -->|yes| N[Grade with timed_out set]
+  M -->|no| O[Grade all-or-nothing or PartialCredit]
+  N --> P[Store AttemptAnswers and score snapshots]
+  O --> P
+  P --> Q[Publish QuizSubmitted]
+  Q --> R[Progress upserts quiz_results and completes lesson]
+  Q --> S[Notifications honour preferences]
+  Q --> T[Analytics upserts quiz metrics]
+  P --> U[Return result per show_answers_after]
+```
+
 ## Gateway request pipeline (single host)
 
 ```mermaid

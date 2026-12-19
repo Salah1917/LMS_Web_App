@@ -338,6 +338,93 @@ erDiagram
   }
 ```
 
+### quizzes (`quizzes` schema)
+
+Migration history lives in `quizzes.__EFMigrationsHistory`.
+
+```mermaid
+erDiagram
+  QUIZZES {
+    uuid id PK
+    uuid course_id FK
+    uuid lesson_id FK
+    uuid instructor_id
+    string title
+    int latest_version_number
+    datetime created_at
+    datetime updated_at
+  }
+  QUIZ_VERSIONS {
+    uuid id PK
+    uuid quiz_id FK
+    int version_number
+    int pass_percent
+    int time_limit_minutes
+    int max_attempts
+    bool shuffle_questions
+    bool shuffle_options
+    string show_answers_after
+    datetime created_at
+    datetime updated_at
+  }
+  QUESTIONS {
+    uuid id PK
+    uuid quiz_version_id FK
+    string type
+    string text
+    int points
+    int sort_order
+    bool partial_credit
+    datetime created_at
+  }
+  OPTIONS {
+    uuid id PK
+    uuid question_id FK
+    string text
+    bool is_correct
+    int sort_order
+    datetime created_at
+  }
+  QUIZ_ATTEMPTS {
+    uuid id PK
+    uuid quiz_id FK
+    uuid quiz_version_id FK
+    uuid user_id
+    uuid course_id
+    uuid lesson_id
+    string status
+    int score
+    int max_score
+    decimal score_percent
+    bool passed
+    int pass_percent_snapshot
+    datetime started_at
+    datetime submitted_at
+    datetime expires_at
+    bool timed_out
+    text shuffled_question_order_json
+    text shuffled_option_order_json
+    datetime created_at
+  }
+  ATTEMPT_ANSWERS {
+    uuid id PK
+    uuid attempt_id FK
+    uuid question_id
+    text selected_option_ids_json
+    text correct_option_ids_json
+    bool is_correct
+    int points_awarded
+    int points_possible
+    datetime created_at
+  }
+  QUIZZES ||--o{ QUIZ_VERSIONS : versions
+  QUIZ_VERSIONS ||--o{ QUESTIONS : contains
+  QUESTIONS ||--o{ OPTIONS : offers
+  QUIZZES ||--o{ QUIZ_ATTEMPTS : records
+  QUIZ_VERSIONS ||--o{ QUIZ_ATTEMPTS : settings snapshot
+  QUIZ_ATTEMPTS ||--o{ ATTEMPT_ANSWERS : answers
+```
+
 ### certificates
 
 ```mermaid

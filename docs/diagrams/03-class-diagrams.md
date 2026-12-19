@@ -296,6 +296,106 @@ classDiagram
   }
 ```
 
+## Quizzes module (`quizzes` schema)
+
+```mermaid
+classDiagram
+  class Quiz {
+    +Guid Id
+    +Guid CourseId
+    +Guid? LessonId
+    +Guid InstructorId
+    +string Title
+    +int LatestVersionNumber
+    +AddVersion(settings, clock)
+  }
+  class QuizVersion {
+    +Guid Id
+    +Guid QuizId
+    +int VersionNumber
+    +int PassPercent
+    +int? TimeLimitMinutes
+    +int MaxAttempts
+    +bool ShuffleQuestions
+    +bool ShuffleOptions
+    +string ShowAnswersAfter
+    +AddQuestion(...)
+    +UpdateQuestion(...)
+  }
+  class QuizSettings {
+    <<value object>>
+    +int PassPercent
+    +int? TimeLimitMinutes
+    +int MaxAttempts
+    +bool ShuffleQuestions
+    +bool ShuffleOptions
+    +string ShowAnswersAfter
+  }
+  class Question {
+    +Guid Id
+    +Guid QuizVersionId
+    +string Type
+    +string Text
+    +int Points
+    +int SortOrder
+    +bool PartialCredit
+  }
+  class Option {
+    +Guid Id
+    +Guid QuestionId
+    +string Text
+    +bool IsCorrect
+    +int SortOrder
+  }
+  class QuizAttempt {
+    +Guid Id
+    +Guid QuizId
+    +Guid QuizVersionId
+    +Guid UserId
+    +Guid CourseId
+    +Guid? LessonId
+    +string Status
+    +int Score
+    +int MaxScore
+    +decimal ScorePercent
+    +bool Passed
+    +int PassPercentSnapshot
+    +DateTimeOffset StartedAt
+    +DateTimeOffset? SubmittedAt
+    +DateTimeOffset? ExpiresAt
+    +bool TimedOut
+    +string ShuffledQuestionOrderJson
+    +string ShuffledOptionOrderJson
+    +Start(...)
+    +Submit(...)
+  }
+  class AttemptAnswer {
+    +Guid Id
+    +Guid AttemptId
+    +Guid QuestionId
+    +string SelectedOptionIdsJson
+    +string CorrectOptionIdsJson
+    +bool IsCorrect
+    +int PointsAwarded
+    +int PointsPossible
+  }
+  class IQuizzesApi {
+    <<interface>>
+    +CreateQuizAsync(...)
+    +StartAttemptAsync(...)
+    +SubmitAttemptAsync(...)
+    +EnsureRequiredQuizzesPassedAsync(...)
+  }
+  Quiz "1" --> "*" QuizVersion : versions
+  QuizVersion "1" --> "*" Question : contains
+  Question "1" --> "*" Option : offers
+  Quiz "1" --> "*" QuizAttempt : has
+  QuizVersion "1" --> "*" QuizAttempt : settings snapshot
+  QuizAttempt "1" --> "*" AttemptAnswer : records
+  QuizVersion --> QuizSettings : snapshots
+  IQuizzesApi ..> Quiz : manages
+```
+
 ## Certificates module (`certificates` schema)
 
 ```mermaid
@@ -433,4 +533,16 @@ classDiagram
   DomainEvent <|-- PaymentRefunded
   DomainEvent <|-- CertificateIssued
   DomainEvent <|-- VideoProcessed
+  class QuizSubmitted {
+    <<event>>
+    +Guid SubmissionId
+    +Guid UserId
+    +Guid CourseId
+    +Guid? LessonId
+    +Guid? QuizId
+    +int Score
+    +int MaxScore
+    +DateTimeOffset CompletedAt
+  }
+  DomainEvent <|-- QuizSubmitted
 ```
