@@ -20,8 +20,11 @@ using Lms.Modules.Payments;
 using Lms.Modules.Payments.Services;
 using Lms.Api.Progress;
 using Lms.Api.Certificates;
+using Lms.Api.Quizzes;
 using Lms.Modules.Progress;
 using Lms.Modules.Progress.Services;
+using Lms.Modules.Quizzes;
+using Lms.Modules.Quizzes.Services;
 using Lms.Modules.Users;
 using Lms.Modules.Users.Services;
 using Lms.SharedKernel.Correlation;
@@ -130,8 +133,10 @@ if (!builder.Environment.IsEnvironment("Testing"))
     builder.Services.AddPaymentsModule(builder.Configuration);
     builder.Services.AddProgressModule(builder.Configuration);
     builder.Services.AddProgressIntegration();
+    builder.Services.AddQuizzesModule(builder.Configuration);
     builder.Services.AddCertificatesModule(builder.Configuration);
     builder.Services.AddCertificatesIntegration();
+    builder.Services.AddQuizzesIntegration();
     builder.Services.AddNotificationsModule(builder.Configuration);
     builder.Services.AddAnalyticsModule(builder.Configuration);
     builder.Services.AddAnalyticsIntegration();
@@ -143,6 +148,7 @@ if (!builder.Environment.IsEnvironment("Testing"))
         .AddApplicationPart(typeof(EnrollmentManager).Assembly)
         .AddApplicationPart(typeof(PaymentsManager).Assembly)
         .AddApplicationPart(typeof(ProgressManager).Assembly)
+        .AddApplicationPart(typeof(QuizzesManager).Assembly)
         .AddApplicationPart(typeof(CertificatesManager).Assembly)
         .AddApplicationPart(typeof(NotificationsManager).Assembly)
         .AddApplicationPart(typeof(AnalyticsManager).Assembly);
@@ -187,6 +193,16 @@ if (builder.Environment.IsDevelopment())
     builder.Services.AddSwaggerGen(c =>
     {
         c.SwaggerDoc("v1", new() { Title = "LMS API", Version = "v1" });
+
+        // Endpoint metadata from XML documentation produced by the host and modules.
+        foreach (var assemblyName in new[] { "Lms.Api", "Lms.Modules.Quizzes" })
+        {
+            var xmlPath = Path.Combine(AppContext.BaseDirectory, $"{assemblyName}.xml");
+            if (File.Exists(xmlPath))
+            {
+                c.IncludeXmlComments(xmlPath, includeControllerXmlComments: true);
+            }
+        }
 
         c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
         {
