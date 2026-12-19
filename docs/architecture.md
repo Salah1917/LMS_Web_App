@@ -18,7 +18,7 @@ MediatR notifications.
 | Certificates | Issuance, verification codes, PDF storage references | `certificates` schema |
 | Notifications | In-app log, preferences, delivery log | `notifications` schema |
 | Analytics | Read-model projections: enrollments, course metrics, ratings | `analytics` schema |
-| Quizzes | Quiz versions, questions, attempts, results (planned) | `quizzes` schema (planned) |
+| Quizzes | Quiz versions, questions, attempts, grading snapshots, instructor results | `quizzes` schema |
 
 ## Synchronous HTTP (internal)
 
@@ -31,13 +31,17 @@ as composition-root adapters. No module references another module or `Lms.Api`.
 - Progress → Enrollment (access check via `IEnrollmentAccess`)
 - Payments → Courses (pricing via `ICourseCatalog`)
 - Certificates → Courses/Users (metadata via `ICertificateMetadataProvider`)
+- Quizzes → Enrollment (course access via `IEnrollmentApi.CanAccess`)
+- Quizzes → Courses (ownership check via `CoursesDbContext` in the host adapter)
+- Quizzes → Progress (passing a quiz lesson calls `IProgressApi.CompleteLessonAsync`, idempotent)
+- Certificates → Quizzes (issuance gate via `ICertificateRequiredQuizzes`)
 
 ## Asynchronous events (MediatR in-process)
 
 Every module publishes domain events as `INotification` messages. Handlers run
 in-process within the same transaction boundary where applicable.
 
-| Event | Publisher | Consumers (planned) |
+| Event | Publisher | Consumers |
 |---|---|---|
 | `UserRegistered` | Auth | Users, Notifications |
 | `InstructorApproved` | Auth | Users, Notifications |

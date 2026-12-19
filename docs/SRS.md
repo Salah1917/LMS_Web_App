@@ -107,6 +107,23 @@ only, no code copied), Docker/Compose/K8s/CI/CD beyond bootstrapping.
 - FR-7.3 Playback position with 90% auto-completion; buffered flush to SQL.
 - FR-7.4 Course progress detail with quiz results and certificate reference.
 
+### FR-7a — Quizzes
+
+- FR-7a.1 Instructor quiz/question authoring with ownership enforcement (403 for
+  non-owners). `single_choice` requires exactly one correct option,
+  `multiple_choice` at least one, `true_false` exactly two; invalid input → 422.
+- FR-7a.2 Per-version settings snapshot (pass percent, time limit, max attempts,
+  shuffle toggles, show answers after). Edits to a quiz with attempts create a
+  new version, preserving graded history.
+- FR-7a.3 Start/resume attempts with persisted shuffled order; max-attempt cap
+  → 403 with `attempts_used`/`max_attempts`; no `is_correct` leakage before submit.
+- FR-7a.4 Server-clock grading, 409 on resubmission, `timed_out` grace flag,
+  optional `multiple_choice` partial credit, `show_answers_after` disclosure,
+  `QuizSubmitted` publication.
+- FR-7a.5 Instructor results (per-student best/average/pass rate, per-question
+  correctness); passing quiz lessons complete idempotently via `IProgressApi`;
+  certificate issuance gated by `ICertificateRequiredQuizzes`.
+
 ### FR-8 — Certificates
 
 - FR-8.1 One certificate per user/course on `CourseCompleted`; snapshot

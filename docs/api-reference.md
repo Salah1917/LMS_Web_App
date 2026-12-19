@@ -108,6 +108,29 @@ JWT with `role=instructor`.
 | `GET /api/courses/{id}/progress` | Enrolled student | `{progress_percent, completed_lesson_ids, quiz_results, certificate_id?, last_activity_at}` |
 | `GET /api/courses/{id}/continue` | Enrolled student | `{lesson_id, position_seconds}` |
 
+## QuizzesService (`/api/quizzes`, `/api/instructor/quizzes`, `/api/quiz-attempts`)
+
+| Method & path | Auth | Tier | Notes |
+|---|---|---|---|
+| `POST /api/instructor/quizzes` | Instructor | write | `{course_id, lesson_id?, title, settings}` → `201 {id, ...}`; 403 unless course owner |
+| `GET /api/instructor/quizzes/{id}` | Instructor | public | Authoring view including correct options; 403 for non-owners |
+| `PUT /api/instructor/quizzes/{id}` | Instructor | write | Renames/updates settings; creates a new `quiz_version` when attempts exist |
+| `POST /api/instructor/quizzes/{id}/questions` | Instructor | write | `{type, text, points, sort_order, options[], partial_credit?}`; `single_choice` needs exactly 1 correct option, `multiple_choice` ≥1, `true_false` exactly 2 options; invalid → `422` |
+| `PUT /api/instructor/quizzes/{id}/questions/{questionId}` | Instructor | write | Edits the question; versioned first when attempts exist |
+| `DELETE /api/instructor/quizzes/{id}/questions/{questionId}` | Instructor | write | `204` |
+| `GET /api/instructor/quizzes/{id}/results` | Instructor | public | Per-student best/average/pass rate and per-question correctness; 403 for non-owners |
+| `POST /api/quizzes/{id}/attempts` | Enrolled student | write | Starts or resumes an unexpired attempt; `403 {attempts_used, max_attempts}` at cap; never returns `is_correct` |
+| `POST /api/quiz-attempts/{id}/submit` | Attempt owner | write | Server-clock grading; `409` on resubmit, `403` for non-owner; `timed_out` after grace; `show_answers_after` controls answer disclosure; publishes `QuizSubmitted` |
+| `GET /api/quizzes/{id}/attempts/me` | Enrolled student | public | Submitted attempts for the caller |
+
+Settings snapshot: `pass_percent`, `time_limit_minutes`, `max_attempts`,
+`shuffle_questions`, `shuffle_options`, `show_answers_after`
+(`always`/`after_pass`/`never`). `multiple_choice` grading is all-or-nothing by
+default; set `partial_credit=true` on a question for proportional credit.
+Passing a quiz lesson marks the lesson complete through `IProgressApi`
+(idempotent, recomputes `progress_percent` and `CourseCompleted`). Certificate
+issuance is gated by `ICertificateRequiredQuizzes`.
+
 ## CertificateService (`/api/certificates`)
 
 | Method & path | Auth | Notes |

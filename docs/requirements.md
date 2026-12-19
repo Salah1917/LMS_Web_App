@@ -74,6 +74,28 @@
 - FR-7.3 Playback position with 90% auto-completion; buffered flush to SQL.
 - FR-7.4 Course progress detail with quiz results and certificate reference.
 
+### FR-7a — Quizzes (Quizzes module, `quizzes` schema)
+
+- FR-7a.1 Instructors author quizzes and questions; ownership enforced (403 for
+  non-owners). Question types: `single_choice` (exactly one correct option),
+  `multiple_choice` (at least one), `true_false` (exactly two); invalid definitions
+  return 422.
+- FR-7a.2 Settings are snapshotted per version: pass percent, time limit,
+  max attempts, shuffle questions/options, show answers after
+  (`always`/`after_pass`/`never`). Editing a quiz with attempts creates a new
+  `quiz_version` instead of mutating graded history.
+- FR-7a.3 Students start/resume attempts; max-attempt cap returns 403 with
+  `attempts_used`/`max_attempts`; shuffled order is persisted; correctness is
+  never exposed before submission.
+- FR-7a.4 Submission grades on the server clock, enforces one submission per
+  attempt (409), flags `timed_out` after the grace period, supports optional
+  proportional credit for `multiple_choice` (all-or-nothing by default), respects
+  `show_answers_after`, and publishes `QuizSubmitted`.
+- FR-7a.5 Instructor results report per-student best/average/pass rate and
+  per-question correctness. Passing a quiz lesson marks the lesson complete
+  idempotently via `IProgressApi`; certificates gate issuance on
+  `ICertificateRequiredQuizzes`.
+
 ### FR-8 — Certificates (Certificates module, `certificates` schema)
 
 - FR-8.1 One certificate per user/course on `CourseCompleted`; snapshot metadata;

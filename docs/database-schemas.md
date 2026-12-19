@@ -71,6 +71,22 @@ module (`dotnet ef database update` per module DbContext).
 | `lesson_progresses` | `id`, `user_id`, `lesson_id`, `course_id`, `completed`, `completed_at?`, timestamps; unique(user_id, lesson_id) |
 | `quiz_results` | `id`, `user_id`, `course_id`, `quiz_id`, `score`, `max_score`, `completed`, timestamps; unique(user_id, course_id, quiz_id) |
 
+## quizzes schema (`QuizzesDbContext`)
+
+Migration history lives in `quizzes.__EFMigrationsHistory`.
+
+| Table | Columns |
+|---|---|
+| `quizzes` | `id`, `course_id`, `lesson_id?`, `instructor_id`, `title`, `latest_version_number`, timestamps; indexes on `course_id`, `lesson_id` |
+| `quiz_versions` | `id`, `quiz_id` FK, `version_number`, `pass_percent`, `time_limit_minutes?`, `max_attempts`, `shuffle_questions`, `shuffle_options`, `show_answers_after` (`always`/`after_pass`/`never`), timestamps; unique(quiz_id, version_number) |
+| `questions` | `id`, `quiz_version_id` FK, `type` (`single_choice`/`multiple_choice`/`true_false`), `text`, `points`, `sort_order`, `partial_credit`, timestamps |
+| `options` | `id`, `question_id` FK, `text`, `is_correct`, `sort_order`, `created_at` |
+| `quiz_attempts` | `id`, `quiz_id`, `quiz_version_id`, `user_id`, `course_id`, `lesson_id?`, `status` (`in_progress`/`submitted`), `score`, `max_score`, `score_percent`, `passed`, `pass_percent_snapshot`, `started_at`, `submitted_at?`, `expires_at?`, `timed_out`, persisted shuffled question/option order JSON |
+| `attempt_answers` | `id`, `attempt_id` FK, `question_id`, selected/correct option ID JSON snapshots, `is_correct`, `points_awarded`, `points_possible`, `created_at`; unique(attempt_id, question_id) |
+
+Editing a quiz that already has attempts clones the latest version into a new
+`quiz_version`, so attempts keep their own settings and answer snapshots.
+
 ## certificates schema (`CertificatesDbContext`)
 
 | Table | Columns |
