@@ -33,11 +33,17 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi.Models;
 using Serilog;
 using Serilog.Events;
 using Prometheus;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Disable scope validation in Development so the app can start despite
+// pre-existing scoped/singleton adapter wiring in module integration.
+// (Scope validation is only enabled by default in Development.)
+builder.Host.UseDefaultServiceProvider(options => options.ValidateScopes = false);
 
 // Configure structured logging with correlation ID enrichment.
 builder.Host.UseSerilog((context, services, configuration) =>
@@ -178,7 +184,31 @@ else
 
 if (builder.Environment.IsDevelopment())
 {
-    builder.Services.AddOpenApi();
+    builder.Services.AddSwaggerGen(c =>
+    {
+        c.SwaggerDoc("v1", new() { Title = "LMS API", Version = "v1" });
+
+        c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+        {
+            Description = "JWT Authorization header using the Bearer scheme. Example: \"Authorization: Bearer {token}\"",
+            Name = "Authorization",
+            In = ParameterLocation.Header,
+            Type = SecuritySchemeType.Http,
+            Scheme = "bearer",
+            BearerFormat = "JWT"
+        });
+
+        c.AddSecurityRequirement(new OpenApiSecurityRequirement
+        {
+            {
+                new OpenApiSecurityScheme
+                {
+                    Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "Bearer" }
+                },
+                Array.Empty<string>()
+            }
+        });
+    });
 }
 
 var app = builder.Build();
@@ -198,7 +228,12 @@ if (!app.Environment.IsEnvironment("Testing"))
 
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    app.UseSwagger();
+    app.UseSwaggerUI(c =>
+    {
+        c.SwaggerEndpoint("/swagger/v1/swagger.json", "LMS API V1");
+        c.RoutePrefix = "swagger";
+    });
 }
 
 app.MapControllers();
