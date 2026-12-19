@@ -64,44 +64,47 @@ builder.Services.AddSingleton<ICorrelationIdFactory, CorrelationIdFactory>();
 
 // Rate limiting: global per-IP cap + stricter auth/write policies.
 // Policies can be applied per-controller via [EnableRateLimiting("policy")].
-builder.Services.AddRateLimiter(options =>
+if (!builder.Environment.IsEnvironment("Testing"))
 {
-    options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(httpContext =>
-        RateLimitPartition.GetFixedWindowLimiter(
-            partitionKey: httpContext.Request.Headers["X-Forwarded-For"].FirstOrDefault()
-                ?? httpContext.Connection.RemoteIpAddress?.ToString()
-                ?? "unknown",
-            factory: partition => new FixedWindowRateLimiterOptions
-            {
-                AutoReplenishment = true,
-                PermitLimit = 1000,
-                Window = TimeSpan.FromMinutes(1)
-            }));
+    builder.Services.AddRateLimiter(options =>
+    {
+        options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(httpContext =>
+            RateLimitPartition.GetFixedWindowLimiter(
+                partitionKey: httpContext.Request.Headers["X-Forwarded-For"].FirstOrDefault()
+                    ?? httpContext.Connection.RemoteIpAddress?.ToString()
+                    ?? "unknown",
+                factory: partition => new FixedWindowRateLimiterOptions
+                {
+                    AutoReplenishment = true,
+                    PermitLimit = 1000,
+                    Window = TimeSpan.FromMinutes(1)
+                }));
 
-    options.AddPolicy("auth", httpContext =>
-        RateLimitPartition.GetFixedWindowLimiter(
-            partitionKey: httpContext.Request.Headers["X-Forwarded-For"].FirstOrDefault()
-                ?? httpContext.Connection.RemoteIpAddress?.ToString()
-                ?? "unknown",
-            factory: partition => new FixedWindowRateLimiterOptions
-            {
-                AutoReplenishment = true,
-                PermitLimit = 30,
-                Window = TimeSpan.FromMinutes(1)
-            }));
+        options.AddPolicy("auth", httpContext =>
+            RateLimitPartition.GetFixedWindowLimiter(
+                partitionKey: httpContext.Request.Headers["X-Forwarded-For"].FirstOrDefault()
+                    ?? httpContext.Connection.RemoteIpAddress?.ToString()
+                    ?? "unknown",
+                factory: partition => new FixedWindowRateLimiterOptions
+                {
+                    AutoReplenishment = true,
+                    PermitLimit = 30,
+                    Window = TimeSpan.FromMinutes(1)
+                }));
 
-    options.AddPolicy("write", httpContext =>
-        RateLimitPartition.GetFixedWindowLimiter(
-            partitionKey: httpContext.User.Identity?.IsAuthenticated == true
-                ? httpContext.User.FindFirstValue("user_id") ?? httpContext.User.FindFirstValue("sub") ?? "anonymous"
-                : httpContext.Request.Headers["X-Forwarded-For"].FirstOrDefault() ?? "unknown",
-            factory: partition => new FixedWindowRateLimiterOptions
-            {
-                AutoReplenishment = true,
-                PermitLimit = 100,
-                Window = TimeSpan.FromMinutes(1)
-            }));
-});
+        options.AddPolicy("write", httpContext =>
+            RateLimitPartition.GetFixedWindowLimiter(
+                partitionKey: httpContext.User.Identity?.IsAuthenticated == true
+                    ? httpContext.User.FindFirstValue("user_id") ?? httpContext.User.FindFirstValue("sub") ?? "anonymous"
+                    : httpContext.Request.Headers["X-Forwarded-For"].FirstOrDefault() ?? "unknown",
+                factory: partition => new FixedWindowRateLimiterOptions
+                {
+                    AutoReplenishment = true,
+                    PermitLimit = 100,
+                    Window = TimeSpan.FromMinutes(1)
+                }));
+    });
+}
 
 // Metrics instrumentation (prometheus-net).
 builder.Services.AddMetrics();
@@ -183,7 +186,10 @@ app.UseMiddleware<CorrelationIdMiddleware>();
 app.UseStatusCodePages();
 app.UseAuthentication();
 app.UseAuthorization();
-app.UseRateLimiter();
+if (!app.Environment.IsEnvironment("Testing"))
+{
+    app.UseRateLimiter();
+}
 app.UseHttpMetrics();
 
 if (app.Environment.IsDevelopment())
