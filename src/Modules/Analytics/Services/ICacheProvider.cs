@@ -21,7 +21,7 @@ public interface ICacheProvider
 /// <summary>In-memory cache provider for tests and development.</summary>
 public sealed class InMemoryCacheProvider : ICacheProvider
 {
-    private static readonly System.Collections.Generic.Dictionary<string, object> _cache = [];
+    private readonly System.Collections.Generic.Dictionary<string, object> _cache = [];
 
     public Task<T?> GetAsync<T>(string key, CancellationToken cancellationToken = default) where T : class
     {
