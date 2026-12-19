@@ -6,6 +6,7 @@ using Lms.SharedKernel.Common;
 using Lms.SharedKernel.Events;
 using Lms.SharedKernel.Time;
 using MediatR;
+using Microsoft.Extensions.Logging;
 
 namespace Lms.Modules.Certificates.Services;
 
@@ -21,8 +22,10 @@ public sealed class CertificatesManager(
     ICertificateStorage storage,
     ICertificateRequiredQuizzes requiredQuizzes,
     IPublisher publisher,
-    IClock clock) : ICertificatesApi
+    IClock clock,
+    ILogger<CertificatesManager> logger) : ICertificatesApi
 {
+    private readonly ILogger<CertificatesManager> _logger = logger;
     public async Task<Result<IReadOnlyList<CertificateResponse>>> GetMyCertificatesAsync(
         Guid userId,
         CancellationToken cancellationToken = default)
@@ -33,6 +36,7 @@ public sealed class CertificatesManager(
         }
 
         var certificates = await repository.GetByUserAsync(userId, cancellationToken);
+        _logger.LogInformation("Retrieved {Count} certificates for user {UserId}", certificates.Count, userId);
         return Success<IReadOnlyList<CertificateResponse>>(certificates.Select(Map).ToList());
     }
 

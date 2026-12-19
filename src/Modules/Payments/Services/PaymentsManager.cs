@@ -6,6 +6,7 @@ using Lms.SharedKernel.Events;
 using Lms.SharedKernel.Time;
 using MediatR;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Logging;
 
 namespace Lms.Modules.Payments.Services;
 
@@ -22,10 +23,13 @@ public sealed class PaymentsManager(
     IEnrollmentChecker enrollmentChecker,
     IPublisher publisher,
     IClock clock,
-    IOptions<PaymentsOptions> options) : IPaymentsApi
+    IOptions<PaymentsOptions> options,
+    ILogger<PaymentsManager> logger) : IPaymentsApi
 {
     public const int DefaultPageSize = 20;
     public const int MaxPageSize = 100;
+
+    private readonly ILogger<PaymentsManager> _logger = logger;
 
     // ==================== Checkout ====================
 
@@ -34,6 +38,8 @@ public sealed class PaymentsManager(
         CheckoutRequest request,
         CancellationToken cancellationToken = default)
     {
+        _logger.LogInformation("Checkout started for user {UserId} course {CourseId}", userId, request.CourseId);
+
         var course = await courses.GetAsync(request.CourseId, cancellationToken);
         if (course is null || !course.IsPublished)
         {
@@ -87,6 +93,8 @@ public sealed class PaymentsManager(
             await CreateLedgerEntryAsync(payment, cancellationToken);
             await PublishPaymentSucceeded(payment, cancellationToken);
 
+            _logger.LogInformation("Payment {PaymentId} completed via coupon for user {UserId}", payment.Id, userId);
+
             return Result<CheckoutResponse>.Success(new CheckoutResponse(
                 null,
                 null,
@@ -94,6 +102,8 @@ public sealed class PaymentsManager(
                 amount,
                 course.Currency));
         }
+
+        _logger.LogInformation("Payment {PaymentId} created for user {UserId} amount {Amount}", payment.Id, userId, amount);
 
         var intent = await gateway.CreatePaymentIntentAsync(
             payment.Id,

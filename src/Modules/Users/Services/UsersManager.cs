@@ -5,6 +5,7 @@ using Lms.SharedKernel.Accounts;
 using Lms.SharedKernel.Common;
 using Lms.SharedKernel.Domain;
 using Lms.SharedKernel.Time;
+using Microsoft.Extensions.Logging;
 
 namespace Lms.Modules.Users.Services;
 
@@ -17,17 +18,20 @@ public sealed class UsersManager : IUsersApi
     private readonly InstructorProfileCache _cache;
     private readonly IUserAccountManager _accounts;
     private readonly IClock _clock;
+    private readonly ILogger<UsersManager> _logger;
 
     public UsersManager(
         IUsersRepository repository,
         InstructorProfileCache cache,
         IUserAccountManager accounts,
-        IClock clock)
+        IClock clock,
+        ILogger<UsersManager> logger)
     {
         _repository = repository;
         _cache = cache;
         _accounts = accounts;
         _clock = clock;
+        _logger = logger;
     }
 
     public Task<Result<UserProfileResponse>> GetMyProfileAsync(Guid userId, CancellationToken cancellationToken = default) =>
@@ -77,6 +81,7 @@ public sealed class UsersManager : IUsersApi
             _cache.Remove(userId);
         }
 
+        _logger.LogInformation("Profile updated for user {UserId}", userId);
         return Result<UserProfileResponse>.Success(MapProfile(profile));
     }
 
@@ -84,8 +89,11 @@ public sealed class UsersManager : IUsersApi
     {
         if (_cache.TryGet(instructorId, out var cached))
         {
+            _logger.LogDebug("Instructor profile cache hit for {InstructorId}", instructorId);
             return Result<PublicInstructorResponse>.Success(cached);
         }
+
+        _logger.LogDebug("Instructor profile cache miss for {InstructorId}", instructorId);
 
         var profile = await _repository.FindProfileAsync(instructorId, includeRoles: true, cancellationToken);
         if (profile is null ||

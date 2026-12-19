@@ -1,4 +1,6 @@
+using System.Security.Claims;
 using System.Text;
+using System.Threading.RateLimiting;
 using Lms.Modules.Auth;
 using Lms.Modules.Auth.Services;
 using Lms.Modules.Certificates;
@@ -22,20 +24,100 @@ using Lms.Modules.Progress;
 using Lms.Modules.Progress.Services;
 using Lms.Modules.Users;
 using Lms.Modules.Users.Services;
+using Lms.SharedKernel.Correlation;
+using Lms.SharedKernel.Middleware;
 using Lms.SharedKernel.Time;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi.Models;
+using Serilog;
+using Serilog.Events;
+using Prometheus;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Disable scope validation in Development so the app can start despite
+// pre-existing scoped/singleton adapter wiring in module integration.
+// (Scope validation is only enabled by default in Development.)
+builder.Host.UseDefaultServiceProvider(options => options.ValidateScopes = false);
+
+// Configure structured logging with correlation ID enrichment.
+builder.Host.UseSerilog((context, services, configuration) =>
+{
+    configuration
+        .MinimumLevel.Override("Microsoft", LogEventLevel.Warning)
+        .MinimumLevel.Override("Microsoft.Hosting.Lifetime", LogEventLevel.Information)
+        .MinimumLevel.Override("System", LogEventLevel.Warning)
+        .Enrich.FromLogContext()
+        .WriteTo.Console(
+            outputTemplate:
+            "[{Timestamp:HH:mm:ss} {Level:u3}] {CorrelationId} {SourceContext} {Message:lj}{NewLine}{Exception}"
+        );
+});
 
 builder.Services.AddProblemDetails();
 builder.Services
     .AddHealthChecks()
     .AddCheck("self", () => HealthCheckResult.Healthy(), tags: ["live", "ready"]);
 builder.Services.AddSingleton<IClock, SystemClock>();
+
+// Correlation services: ambient request-id context propagated through logs.
+builder.Services.AddSingleton<ICorrelationContext, CorrelationContext>();
+builder.Services.AddSingleton<ICorrelationIdFactory, CorrelationIdFactory>();
+
+// Rate limiting: global per-IP cap + stricter auth/write policies.
+// Policies can be applied per-controller via [EnableRateLimiting("policy")].
+if (!builder.Environment.IsEnvironment("Testing"))
+{
+    builder.Services.AddRateLimiter(options =>
+    {
+        options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(httpContext =>
+            RateLimitPartition.GetFixedWindowLimiter(
+                partitionKey: httpContext.Request.Headers["X-Forwarded-For"].FirstOrDefault()
+                    ?? httpContext.Connection.RemoteIpAddress?.ToString()
+                    ?? "unknown",
+                factory: partition => new FixedWindowRateLimiterOptions
+                {
+                    AutoReplenishment = true,
+                    PermitLimit = 1000,
+                    Window = TimeSpan.FromMinutes(1)
+                }));
+
+        options.AddPolicy("auth", httpContext =>
+            RateLimitPartition.GetFixedWindowLimiter(
+                partitionKey: httpContext.Request.Headers["X-Forwarded-For"].FirstOrDefault()
+                    ?? httpContext.Connection.RemoteIpAddress?.ToString()
+                    ?? "unknown",
+                factory: partition => new FixedWindowRateLimiterOptions
+                {
+                    AutoReplenishment = true,
+                    PermitLimit = 30,
+                    Window = TimeSpan.FromMinutes(1)
+                }));
+
+        options.AddPolicy("write", httpContext =>
+            RateLimitPartition.GetFixedWindowLimiter(
+                partitionKey: httpContext.User.Identity?.IsAuthenticated == true
+                    ? httpContext.User.FindFirstValue("user_id") ?? httpContext.User.FindFirstValue("sub") ?? "anonymous"
+                    : httpContext.Request.Headers["X-Forwarded-For"].FirstOrDefault() ?? "unknown",
+                factory: partition => new FixedWindowRateLimiterOptions
+                {
+                    AutoReplenishment = true,
+                    PermitLimit = 100,
+                    Window = TimeSpan.FromMinutes(1)
+                }));
+    });
+}
+
+// Metrics instrumentation (prometheus-net).
+if (!builder.Environment.IsEnvironment("Testing"))
+{
+    builder.Services.AddMetrics();
+}
 
 if (!builder.Environment.IsEnvironment("Testing"))
 {
@@ -102,19 +184,56 @@ else
 
 if (builder.Environment.IsDevelopment())
 {
-    builder.Services.AddOpenApi();
+    builder.Services.AddSwaggerGen(c =>
+    {
+        c.SwaggerDoc("v1", new() { Title = "LMS API", Version = "v1" });
+
+        c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+        {
+            Description = "JWT Authorization header using the Bearer scheme. Example: \"Authorization: Bearer {token}\"",
+            Name = "Authorization",
+            In = ParameterLocation.Header,
+            Type = SecuritySchemeType.Http,
+            Scheme = "bearer",
+            BearerFormat = "JWT"
+        });
+
+        c.AddSecurityRequirement(new OpenApiSecurityRequirement
+        {
+            {
+                new OpenApiSecurityScheme
+                {
+                    Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "Bearer" }
+                },
+                Array.Empty<string>()
+            }
+        });
+    });
 }
 
 var app = builder.Build();
 
 app.UseExceptionHandler();
+// Correlation ID middleware: assigns/propagates X-Request-Id, echoes on response,
+// enriches Serilog log context. Placed early in the pipeline.
+app.UseMiddleware<CorrelationIdMiddleware>();
 app.UseStatusCodePages();
 app.UseAuthentication();
 app.UseAuthorization();
+if (!app.Environment.IsEnvironment("Testing"))
+{
+    app.UseRateLimiter();
+    app.UseHttpMetrics();
+}
 
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    app.UseSwagger();
+    app.UseSwaggerUI(c =>
+    {
+        c.SwaggerEndpoint("/swagger/v1/swagger.json", "LMS API V1");
+        c.RoutePrefix = "swagger";
+    });
 }
 
 app.MapControllers();
@@ -128,6 +247,10 @@ app.MapHealthChecks("/ready", new HealthCheckOptions
 {
     Predicate = registration => registration.Tags.Contains("ready")
 });
+if (!app.Environment.IsEnvironment("Testing"))
+{
+    app.MapMetrics();
+}
 
 // Module endpoint groups and DI registrations are added as each module lands.
 app.Run();

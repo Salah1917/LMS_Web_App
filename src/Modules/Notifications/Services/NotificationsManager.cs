@@ -6,6 +6,7 @@ using Lms.Modules.Notifications.Services;
 using Lms.SharedKernel.Common;
 using Lms.SharedKernel.Time;
 using MediatR;
+using Microsoft.Extensions.Logging;
 
 namespace Lms.Modules.Notifications.Services;
 
@@ -20,8 +21,10 @@ public sealed class NotificationsManager(
     INotificationQueue notificationQueue,
     INotificationDeliveryLog deliveryLog,
     IUserEmailProvider userEmailProvider,
-    IClock clock) : INotificationsApi
+    IClock clock,
+    ILogger<NotificationsManager> logger) : INotificationsApi
 {
+    private readonly ILogger<NotificationsManager> _logger = logger;
     public async Task<Result<NotificationsListResponse>> GetNotificationsAsync(
         Guid userId,
         bool? unreadOnly,
@@ -53,6 +56,8 @@ public sealed class NotificationsManager(
 
         var totalCount = await repository.CountByUserAsync(userId, unreadOnly, cancellationToken);
         var unreadCount = await repository.CountUnreadByUserAsync(userId, cancellationToken);
+
+        _logger.LogInformation("Retrieved {Count} notifications for user {UserId} (unread: {UnreadCount})", notifications.Count, userId, unreadCount);
 
         return Success(new NotificationsListResponse(
             notifications.Select(Map).ToList(),
