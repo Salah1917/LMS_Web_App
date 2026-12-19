@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -29,5 +29,10 @@
     <ProjectReference Include="..\..\src\Modules\Progress\Progress.csproj" />
     <ProjectReference Include="..\..\src\Lms.SharedKernel\Lms.SharedKernel.csproj" />
   </ItemGroup>
-
+  <ItemGroup>
+    <Content Include="xunit.runner.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
 </Project>
+

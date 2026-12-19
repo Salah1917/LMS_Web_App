@@ -7,6 +7,7 @@ using Lms.SharedKernel.Events;
 using Lms.SharedKernel.Time;
 using MediatR;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Logging;
 
 namespace Lms.Modules.Progress.Services;
 
@@ -21,8 +22,10 @@ public sealed class ProgressManager(
     IProgressBuffer buffer,
     IPublisher publisher,
     IClock clock,
-    IOptions<ProgressOptions> options) : IProgressApi, IProgressWriter
+    IOptions<ProgressOptions> options,
+    ILogger<ProgressManager> logger) : IProgressApi, IProgressWriter
 {
+    private readonly ILogger<ProgressManager> _logger = logger;
     public async Task<Result<LessonCompletionResponse>> CompleteLessonAsync(
         Guid userId,
         Guid lessonId,
@@ -37,6 +40,7 @@ public sealed class ProgressManager(
 
         if (!await enrollmentAccess.CanAccessCourseAsync(userId, lesson.CourseId, cancellationToken))
         {
+            _logger.LogWarning("User {UserId} attempted to complete lesson {LessonId} without course access", userId, lessonId);
             return Fail<LessonCompletionResponse>("not_enrolled", "You do not have access to this course.", ErrorType.Forbidden);
         }
 
@@ -76,6 +80,8 @@ public sealed class ProgressManager(
             await repository.AddProgressAsync(progress, cancellationToken);
             var after = await CalculateAsync(userId, lesson.CourseId, cancellationToken);
             await PublishLessonCompletedAsync(progress, after.Percent, cancellationToken);
+
+            _logger.LogInformation("Lesson {LessonId} marked complete for user {UserId}, course progress {Percent}%", lessonId, userId, after.Percent);
 
             if (after.Percent >= 100m && createdBeforePercent < 100m)
             {

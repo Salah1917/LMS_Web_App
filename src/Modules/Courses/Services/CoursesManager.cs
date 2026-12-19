@@ -3,6 +3,7 @@ using Lms.Modules.Courses.Data;
 using Lms.Modules.Courses.Domain;
 using Lms.SharedKernel.Common;
 using Lms.SharedKernel.Time;
+using Microsoft.Extensions.Logging;
 
 namespace Lms.Modules.Courses.Services;
 
@@ -14,11 +15,13 @@ public sealed class CoursesManager : ICoursesApi
 
     private readonly ICoursesRepository _repository;
     private readonly IClock _clock;
+    private readonly ILogger<CoursesManager> _logger;
 
-    public CoursesManager(ICoursesRepository repository, IClock clock)
+    public CoursesManager(ICoursesRepository repository, IClock clock, ILogger<CoursesManager> logger)
     {
         _repository = repository;
         _clock = clock;
+        _logger = logger;
     }
 
     // ==================== Public Browse & Search ====================
@@ -49,6 +52,7 @@ public sealed class CoursesManager : ICoursesApi
         }
 
         var paged = result.Value;
+        _logger.LogDebug("Course search returned {Count} courses (page {Page}/{PageSize})", paged.Items.Count, paged.Page, paged.PageSize);
         return Result<CourseListResponse>.Success(new CourseListResponse(
             paged.Items,
             paged.Page,

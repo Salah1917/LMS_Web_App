@@ -5,6 +5,7 @@ using Lms.SharedKernel.Common;
 using Lms.SharedKernel.Domain;
 using Lms.SharedKernel.Time;
 using MediatR;
+using Microsoft.Extensions.Logging;
 
 namespace Lms.Modules.Media.Services;
 
@@ -20,8 +21,10 @@ public sealed class MediaManager(
     ILessonAccessGuard access,
     IImageProcessor imageProcessor,
     IPublisher publisher,
-    IClock clock) : IMediaApi
+    IClock clock,
+    ILogger<MediaManager> logger) : IMediaApi
 {
+    private readonly ILogger<MediaManager> _logger = logger;
     // ==================== Instructor video authoring ====================
 
     public async Task<Result<VideoUploadUrlResponse>> CreateVideoUploadUrlAsync(
@@ -48,6 +51,7 @@ public sealed class MediaManager(
         var validation = validator.ValidateVideo(request.FileName, request.ContentType, request.SizeBytes);
         if (!validation.IsSuccess)
         {
+            _logger.LogWarning("Video upload validation failed for lesson {LessonId}: {Error}", lessonId, validation.Error);
             return Fail<VideoUploadUrlResponse>(validation.Error!);
         }
 
@@ -92,6 +96,8 @@ public sealed class MediaManager(
 
         await repository.SaveChangesAsync(cancellationToken);
         await PublishEventsAsync(video, cancellationToken);
+
+        _logger.LogInformation("Upload URL issued for lesson {LessonId} video {VideoId}", lessonId, video.Id);
 
         return Result<VideoUploadUrlResponse>.Success(new VideoUploadUrlResponse(
             lessonId,

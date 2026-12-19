@@ -1,6 +1,7 @@
 using Lms.Modules.Auth.Domain;
 using Lms.SharedKernel.Accounts;
 using Lms.SharedKernel.Common;
+using Microsoft.Extensions.Logging;
 
 namespace Lms.Modules.Auth.Services;
 
@@ -8,10 +9,15 @@ namespace Lms.Modules.Auth.Services;
 /// Adapts Auth account state to the shared account-management contract used by
 /// other modules (notably Users) without exposing Auth types across boundaries.
 /// </summary>
-public sealed class AuthAccountManager(AuthManager auth) : IUserAccountManager
+public sealed class AuthAccountManager(AuthManager auth, ILogger<AuthAccountManager> logger) : IUserAccountManager
 {
+    private readonly ILogger<AuthAccountManager> _logger = logger;
+
     public Task RevokeSessionsAsync(Guid userId, CancellationToken cancellationToken = default)
-        => auth.LogoutAllAsync(userId, cancellationToken);
+    {
+        _logger.LogInformation("Revoking all sessions for user {UserId}", userId);
+        return auth.LogoutAllAsync(userId, cancellationToken);
+    }
 
     public Task<Result> SetStatusAsync(
         Guid userId,
@@ -19,6 +25,7 @@ public sealed class AuthAccountManager(AuthManager auth) : IUserAccountManager
         string? reason,
         CancellationToken cancellationToken = default)
     {
+        _logger.LogInformation("Setting status {Status} for user {UserId}", status, userId);
         var userStatus = status switch
         {
             AccountStatus.Active => UserStatus.Active,

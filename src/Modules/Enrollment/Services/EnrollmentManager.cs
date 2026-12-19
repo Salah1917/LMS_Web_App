@@ -6,6 +6,7 @@ using Lms.SharedKernel.Domain;
 using Lms.SharedKernel.Time;
 using MediatR;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Logging;
 using EnrollmentAggregate = Lms.Modules.Enrollment.Domain.Enrollment;
 
 namespace Lms.Modules.Enrollment.Services;
@@ -25,10 +26,13 @@ public sealed class EnrollmentManager(
     IAccessCache cache,
     IPublisher publisher,
     IClock clock,
-    IOptions<EnrollmentOptions> options) : IEnrollmentApi
+    IOptions<EnrollmentOptions> options,
+    ILogger<EnrollmentManager> logger) : IEnrollmentApi
 {
     public const int DefaultPageSize = 20;
     public const int MaxPageSize = 100;
+
+    private readonly ILogger<EnrollmentManager> _logger = logger;
 
     // ==================== Enrollment ====================
 
@@ -46,6 +50,7 @@ public sealed class EnrollmentManager(
         var existing = await repository.FindByUserAndCourseAsync(userId, courseId, cancellationToken);
         if (existing is not null)
         {
+            _logger.LogWarning("Enrollment already exists for user {UserId} in course {CourseId}", userId, courseId);
             return Result<EnrollCourseResponse>.Failure(new Error(
                 "already_enrolled",
                 "You are already enrolled in this course.",
@@ -86,6 +91,8 @@ public sealed class EnrollmentManager(
         await repository.AddAsync(enrollment, cancellationToken);
         await PublishEventsAsync(enrollment, cancellationToken);
         await InvalidateAccess(userId, courseId, cancellationToken);
+
+        _logger.LogInformation("User {UserId} enrolled in course {CourseId}", userId, courseId);
 
         return Result<EnrollCourseResponse>.Success(MapEnrollment(enrollment));
     }
