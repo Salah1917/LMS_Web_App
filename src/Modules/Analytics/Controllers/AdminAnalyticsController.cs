@@ -2,6 +2,7 @@ using Lms.Modules.Analytics.Contracts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
 
 namespace Lms.Modules.Analytics.Controllers;
 
@@ -9,7 +10,8 @@ namespace Lms.Modules.Analytics.Controllers;
 [Route("api/admin/analytics")]
 [Authorize(Policy = "Admin")]
 public sealed class AdminAnalyticsController(
-    IAnalyticsApi analytics) : AnalyticsControllerBase
+    IAnalyticsApi analytics,
+    ILogger<AdminAnalyticsController> logger) : AnalyticsControllerBase
 {
     /// <summary>
     /// Returns platform-wide stats: total users, active students (30 days),
@@ -23,6 +25,7 @@ public sealed class AdminAnalyticsController(
     public async Task<IActionResult> GetPlatformStats(
         CancellationToken cancellationToken = default)
     {
+        logger.LogInformation("Admin platform stats requested");
         var result = await analytics.GetAdminPlatformStatsAsync(cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : ProblemFor(result.Error);
     }

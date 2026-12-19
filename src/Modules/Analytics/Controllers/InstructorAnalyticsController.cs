@@ -3,6 +3,7 @@ using Lms.Modules.Analytics.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
 
 namespace Lms.Modules.Analytics.Controllers;
 
@@ -10,7 +11,8 @@ namespace Lms.Modules.Analytics.Controllers;
 [Route("api/instructor/analytics")]
 [Authorize(Policy = "Instructor")]
 public sealed class InstructorAnalyticsController(
-    IAnalyticsApi analytics) : AnalyticsControllerBase
+    IAnalyticsApi analytics,
+    ILogger<InstructorAnalyticsController> logger) : AnalyticsControllerBase
 {
     /// <summary>
     /// Returns instructor overview: totals (students, courses, revenue, fees,
@@ -26,8 +28,11 @@ public sealed class InstructorAnalyticsController(
         var instructorId = GetUserId();
         if (instructorId == Guid.Empty)
         {
+            logger.LogWarning("Unauthenticated access to instructor analytics overview");
             return Unauthorized();
         }
+
+        logger.LogInformation("Instructor {InstructorId} requested analytics overview", instructorId);
 
         var result = await analytics.GetInstructorOverviewAsync(
             instructorId,
@@ -55,8 +60,11 @@ public sealed class InstructorAnalyticsController(
         var instructorId = GetUserId();
         if (instructorId == Guid.Empty)
         {
+            logger.LogWarning("Unauthenticated access to course analytics for {CourseId}", courseId);
             return Unauthorized();
         }
+
+        logger.LogInformation("Instructor {InstructorId} requested course analytics for {CourseId}", instructorId, courseId);
 
         var result = await analytics.GetCourseAnalyticsAsync(
             instructorId,
@@ -91,8 +99,11 @@ public sealed class InstructorAnalyticsController(
         var instructorId = GetUserId();
         if (instructorId == Guid.Empty)
         {
+            logger.LogWarning("Unauthenticated access to course students for {CourseId}", courseId);
             return Unauthorized();
         }
+
+        logger.LogInformation("Instructor {InstructorId} requested students for {CourseId} (page={Page}, pageSize={PageSize}, format={Format})", instructorId, courseId, page, pageSize, format ?? "json");
 
         if (string.Equals(format, "csv", StringComparison.OrdinalIgnoreCase))
         {

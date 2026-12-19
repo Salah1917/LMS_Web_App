@@ -4,6 +4,8 @@ using Lms.Modules.Analytics.Domain;
 using Lms.Modules.Analytics.Services;
 using Lms.SharedKernel.Common;
 using Lms.SharedKernel.Time;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Lms.Analytics.Tests.Unit;
 
@@ -127,7 +129,8 @@ public sealed class AnalyticsManagerTests
             new FakeProfileProvider(),
             new FakePlatformStats(),
             new FakeCsvExport(),
-            new TestClock(DateTimeOffset.UtcNow));
+            new TestClock(DateTimeOffset.UtcNow),
+            NullLogger<AnalyticsManager>.Instance);
 
     private sealed class TestClock(DateTimeOffset initial) : IClock
     {

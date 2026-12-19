@@ -3,6 +3,7 @@ using Lms.Modules.Analytics.Data;
 using Lms.Modules.Analytics.Services;
 using Lms.SharedKernel.Common;
 using Lms.SharedKernel.Time;
+using Microsoft.Extensions.Logging;
 
 namespace Lms.Modules.Analytics.Services;
 
@@ -17,7 +18,8 @@ public sealed class AnalyticsManager(
     IStudentProfileProvider studentProfiles,
     IPlatformStatsProvider platformStats,
     ICsvExportService csvExport,
-    IClock clock) : IAnalyticsApi
+    IClock clock,
+    ILogger<AnalyticsManager> logger) : IAnalyticsApi
 {
     private const int DefaultPageSize = 20;
     private const int MaxPageSize = 100;
@@ -37,8 +39,11 @@ public sealed class AnalyticsManager(
         var cached = await cache.GetAsync<InstructorOverviewResponse>(cacheKey, cancellationToken);
         if (cached is not null)
         {
+            logger.LogDebug("Instructor overview cache hit for {InstructorId}", instructorId);
             return Success(cached);
         }
+
+        logger.LogInformation("Computing instructor overview for {InstructorId}", instructorId);
 
         var courses = await repository.GetCourseMetricsByInstructorAsync(instructorId, cancellationToken);
         var totalStudents = await repository.CountTotalEnrollmentsByInstructorAsync(instructorId, cancellationToken);
@@ -66,6 +71,7 @@ public sealed class AnalyticsManager(
             EnrollmentTrend: trend);
 
         await cache.SetAsync(cacheKey, response, CacheExpiration, cancellationToken);
+        logger.LogDebug("Instructor overview cached for {InstructorId} ({TotalStudents} students, {TotalCourses} courses)", instructorId, response.TotalStudents, response.TotalCourses);
         return Success(response);
     }
 
@@ -95,8 +101,11 @@ public sealed class AnalyticsManager(
 
         if (metrics.InstructorId != instructorId)
         {
+            logger.LogWarning("Course analytics access denied: {InstructorId} is not owner of {CourseId}", instructorId, courseId);
             return Fail<CourseAnalyticsResponse>("not_course_owner", "You do not own this course.", ErrorType.Forbidden);
         }
+
+        logger.LogInformation("Retrieving course analytics for {CourseId} by {InstructorId} (from={From}, to={To})", courseId, instructorId, from, to);
 
         var now = clock.UtcNow;
         var rangeFrom = from ?? now.AddDays(-30).Date;
@@ -164,8 +173,11 @@ public sealed class AnalyticsManager(
 
         if (metrics.InstructorId != instructorId)
         {
+            logger.LogWarning("Course students access denied: {InstructorId} is not owner of {CourseId}", instructorId, courseId);
             return Fail<StudentListResponse>("not_course_owner", "You do not own this course.", ErrorType.Forbidden);
         }
+
+        logger.LogInformation("Retrieving students for {CourseId} by {InstructorId} (page={Page}, pageSize={PageSize}, search={Search})", courseId, instructorId, page, pageSize, search ?? "none");
 
         var studentIds = await repository.GetStudentIdsByCourseAsync(
             courseId,
@@ -245,6 +257,7 @@ public sealed class AnalyticsManager(
             TopInstructors: topInstructors);
 
         await cache.SetAsync(cacheKey, response, CacheExpiration, cancellationToken);
+        logger.LogDebug("Admin platform stats cached ({TotalUsers} users, {PublishedCourses} courses, {TotalRevenue:C} revenue)", response.TotalUsers, response.PublishedCourses, response.TotalRevenue);
         return Success(response);
     }
 
@@ -276,9 +289,12 @@ public sealed class AnalyticsManager(
 
         if (metrics.InstructorId != instructorId)
         {
+            logger.LogWarning("CSV export access denied: {InstructorId} is not owner of {CourseId}", instructorId, courseId);
             return Result<string>.Failure(
                 new Error("not_course_owner", "You do not own this course.", ErrorType.Forbidden));
         }
+
+        logger.LogInformation("Exporting students for {CourseId} to CSV by {InstructorId}", courseId, instructorId);
 
         var studentIds = await repository.GetStudentIdsByCourseAsync(
             courseId,

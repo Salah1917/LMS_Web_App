@@ -2,6 +2,7 @@ using Lms.Modules.Analytics.Data;
 using Lms.Modules.Analytics.Domain;
 using Lms.SharedKernel.Events;
 using MediatR;
+using Microsoft.Extensions.Logging;
 
 namespace Lms.Modules.Analytics.Handlers;
 
@@ -10,13 +11,15 @@ namespace Lms.Modules.Analytics.Handlers;
 /// metric read models.
 /// </summary>
 public sealed class CourseEnrolledHandler(
-    IAnalyticsRepository repository) : INotificationHandler<CourseEnrolled>
+    IAnalyticsRepository repository,
+    ILogger<CourseEnrolledHandler> logger) : INotificationHandler<CourseEnrolled>
 {
     public async Task Handle(CourseEnrolled notification, CancellationToken cancellationToken)
     {
         // Idempotent: an enrollment is projected once per enrollment id.
         if (await repository.EnrollmentProjectedAsync(notification.EnrollmentId, cancellationToken))
         {
+            logger.LogDebug("CourseEnrolled {EnrollmentId} already projected for course {CourseId}, skipping", notification.EnrollmentId, notification.CourseId);
             return;
         }
 
@@ -52,6 +55,8 @@ public sealed class CourseEnrolledHandler(
             cancellationToken);
 
         await repository.SaveChangesAsync(cancellationToken);
+
+        logger.LogInformation("Projected CourseEnrolled for course {CourseId}, user {UserId}, enrollment {EnrollmentId}", notification.CourseId, notification.UserId, notification.EnrollmentId);
     }
 }
 
@@ -60,7 +65,8 @@ public sealed class CourseEnrolledHandler(
 /// completion count.
 /// </summary>
 public sealed class LessonCompletedHandler(
-    IAnalyticsRepository repository) : INotificationHandler<LessonCompleted>
+    IAnalyticsRepository repository,
+    ILogger<LessonCompletedHandler> logger) : INotificationHandler<LessonCompleted>
 {
     public async Task Handle(LessonCompleted notification, CancellationToken cancellationToken)
     {
@@ -84,6 +90,8 @@ public sealed class LessonCompletedHandler(
             cancellationToken);
 
         await repository.SaveChangesAsync(cancellationToken);
+
+        logger.LogInformation("Projected LessonCompleted for course {CourseId}, lesson {LessonId}, user {UserId}", notification.CourseId, notification.LessonId, notification.UserId);
     }
 }
 
@@ -91,7 +99,8 @@ public sealed class LessonCompletedHandler(
 /// Projects <see cref="CourseCompleted"/> into course completion count.
 /// </summary>
 public sealed class CourseCompletedHandler(
-    IAnalyticsRepository repository) : INotificationHandler<CourseCompleted>
+    IAnalyticsRepository repository,
+    ILogger<CourseCompletedHandler> logger) : INotificationHandler<CourseCompleted>
 {
     public async Task Handle(CourseCompleted notification, CancellationToken cancellationToken)
     {
@@ -107,6 +116,8 @@ public sealed class CourseCompletedHandler(
             cancellationToken);
 
         await repository.SaveChangesAsync(cancellationToken);
+
+        logger.LogInformation("Projected CourseCompleted for course {CourseId}, user {UserId}", notification.CourseId, notification.UserId);
     }
 }
 
@@ -114,7 +125,8 @@ public sealed class CourseCompletedHandler(
 /// Projects <see cref="PaymentSucceeded"/> into course revenue.
 /// </summary>
 public sealed class PaymentSucceededHandler(
-    IAnalyticsRepository repository) : INotificationHandler<PaymentSucceeded>
+    IAnalyticsRepository repository,
+    ILogger<PaymentSucceededHandler> logger) : INotificationHandler<PaymentSucceeded>
 {
     public async Task Handle(PaymentSucceeded notification, CancellationToken cancellationToken)
     {
@@ -130,6 +142,8 @@ public sealed class PaymentSucceededHandler(
             cancellationToken);
 
         await repository.SaveChangesAsync(cancellationToken);
+
+        logger.LogInformation("Projected PaymentSucceeded for course {CourseId}, amount {Amount} {Currency}", notification.CourseId, notification.Amount, notification.Currency);
     }
 }
 
@@ -137,7 +151,8 @@ public sealed class PaymentSucceededHandler(
 /// Projects <see cref="PaymentRefunded"/> into course refunds.
 /// </summary>
 public sealed class PaymentRefundedHandler(
-    IAnalyticsRepository repository) : INotificationHandler<PaymentRefunded>
+    IAnalyticsRepository repository,
+    ILogger<PaymentRefundedHandler> logger) : INotificationHandler<PaymentRefunded>
 {
     public async Task Handle(PaymentRefunded notification, CancellationToken cancellationToken)
     {
@@ -153,6 +168,8 @@ public sealed class PaymentRefundedHandler(
             cancellationToken);
 
         await repository.SaveChangesAsync(cancellationToken);
+
+        logger.LogInformation("Projected PaymentRefunded for course {CourseId}, amount {Amount} {Currency}", notification.CourseId, notification.Amount, notification.Currency);
     }
 }
 
@@ -161,7 +178,8 @@ public sealed class PaymentRefundedHandler(
 /// instructor id for the course.
 /// </summary>
 public sealed class CoursePublishedHandler(
-    IAnalyticsRepository repository) : INotificationHandler<CoursePublished>
+    IAnalyticsRepository repository,
+    ILogger<CoursePublishedHandler> logger) : INotificationHandler<CoursePublished>
 {
     public async Task Handle(CoursePublished notification, CancellationToken cancellationToken)
     {
@@ -177,5 +195,7 @@ public sealed class CoursePublishedHandler(
             cancellationToken);
 
         await repository.SaveChangesAsync(cancellationToken);
+
+        logger.LogInformation("Projected CoursePublished for course {CourseId}, instructor {InstructorId}", notification.CourseId, notification.InstructorId);
     }
 }
