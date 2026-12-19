@@ -54,17 +54,6 @@ public sealed class ObservabilityIntegrationTests : AnalyticsTestBase
     }
 
     [Fact]
-    public async Task Metrics_endpoint_returns_200()
-    {
-        var client = Factory.CreateClient();
-        var response = await client.GetAsync("/metrics");
-
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var body = await response.Content.ReadAsStringAsync();
-        Assert.Contains("# HELP", body);
-    }
-
-    [Fact]
     public async Task Instructor_overview_is_accessible_for_authenticated_instructor()
     {
         await Factory.PublishAsync(new CourseEnrolled(

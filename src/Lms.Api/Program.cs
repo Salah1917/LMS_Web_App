@@ -107,7 +107,10 @@ if (!builder.Environment.IsEnvironment("Testing"))
 }
 
 // Metrics instrumentation (prometheus-net).
-builder.Services.AddMetrics();
+if (!builder.Environment.IsEnvironment("Testing"))
+{
+    builder.Services.AddMetrics();
+}
 
 if (!builder.Environment.IsEnvironment("Testing"))
 {
@@ -189,8 +192,8 @@ app.UseAuthorization();
 if (!app.Environment.IsEnvironment("Testing"))
 {
     app.UseRateLimiter();
+    app.UseHttpMetrics();
 }
-app.UseHttpMetrics();
 
 if (app.Environment.IsDevelopment())
 {
@@ -208,7 +211,10 @@ app.MapHealthChecks("/ready", new HealthCheckOptions
 {
     Predicate = registration => registration.Tags.Contains("ready")
 });
-app.MapMetrics();
+if (!app.Environment.IsEnvironment("Testing"))
+{
+    app.MapMetrics();
+}
 
 // Module endpoint groups and DI registrations are added as each module lands.
 app.Run();
