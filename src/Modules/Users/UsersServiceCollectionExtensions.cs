@@ -14,7 +14,7 @@ public static class UsersServiceCollectionExtensions
         IConfiguration configuration)
     {
         var connectionString = configuration.GetConnectionString("DefaultConnection")
-            ?? "Server=localhost,1433;Database=LmsDb;User Id=sa;Password=Lms_Change_Me_123;TrustServerCertificate=True;";
+            ?? "Server=(localdb)\\MSSQLLocalDB;Database=LmsDb;Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True;";
 
         services.AddDbContext<UsersDbContext>(options => options.UseSqlServer(connectionString));
         services.AddMemoryCache();

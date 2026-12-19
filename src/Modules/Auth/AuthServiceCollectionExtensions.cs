@@ -20,7 +20,7 @@ public static class AuthServiceCollectionExtensions
         IConfiguration configuration)
     {
         var connectionString = configuration.GetConnectionString("DefaultConnection")
-            ?? "Server=localhost,1433;Database=LmsDb;User Id=sa;Password=Lms_Change_Me_123;TrustServerCertificate=True;";
+            ?? "Server=(localdb)\\MSSQLLocalDB;Database=LmsDb;Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True;";
 
         services.AddDbContext<AuthDbContext>(options => options.UseSqlServer(connectionString));
         services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
