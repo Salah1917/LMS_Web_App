@@ -1,0 +1,45 @@
+# .NET
+bin/
+obj/
+*.user
+*.suo
+*.cache
+*.log
+.vs/
+
+# Test results
+TestResults/
+*.trx
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Environment
+.env
+.env.local
+*.secret
+
+# Docker
+docker-data/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Build
+dist/
+build/
+out/
+
+# Planning docs and local previews: intentionally local-only, never tracked
+lms_plan.md
+PROJECT_OVERVIEW.md
+lms_plan.pdf
+project-overview.md
+
+# Tooling metadata
+.omo/
+.codegraph/
